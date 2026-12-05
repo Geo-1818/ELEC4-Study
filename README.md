@@ -39,3 +39,10 @@ python -m pytest tests -q
 ## API documentation
 
 See `docs/IAN_MODULE_DOCUMENTATION.md` for endpoint names, JSON formats, authentication, and the survival calculation.
+
+## Frontend
+
+- Start the Flask application with `python run.py`.
+- Open `http://127.0.0.1:5050/login`.
+- Use the development administrator or member account listed above.
+- Frontend ownership and page documentation are recorded in `docs/HEART_MODULE_DOCUMENTATION.md`.

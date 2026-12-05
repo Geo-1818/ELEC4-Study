@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login | TreeTrack CS-26</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="login-body">
+  <main class="login-layout">
+    <section class="login-brand" aria-label="Tree planting monitoring">
+      <div class="brand-mark" aria-hidden="true">T</div>
+      <p class="eyebrow">ELEC 4 · CS-26</p>
+      <h1>Tree Planting<br>Monitoring</h1>
+      <p>Track planting programs, seedlings, survival, and field reports from one workspace.</p>
+    </section>
+
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="login-heading">
+        <p class="eyebrow">Group 10</p>
+        <h2 id="login-title">Welcome back</h2>
+        <p>Sign in to continue to your dashboard.</p>
+      </div>
+      <div id="login-error" class="alert alert-error" role="alert" hidden></div>
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" autocomplete="username" required>
+          <span class="field-error" data-error-for="username"></span>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <span class="field-error" data-error-for="password"></span>
+        </div>
+        <button class="button button-primary button-full" type="submit" id="login-submit">
+          Sign in
+        </button>
+      </form>
+      <p class="login-help">Use an account provided by the project administrator.</p>
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='js/login.js') }}" defer></script>
+</body>
+</html>

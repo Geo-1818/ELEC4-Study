@@ -1,0 +1,462 @@
+(function () {
+  "use strict";
+
+  const token = localStorage.getItem("cs26_token");
+  let user = null;
+  try { user = JSON.parse(localStorage.getItem("cs26_user")); } catch (_) {}
+  if (!token) {
+    window.location.replace("/login");
+    return;
+  }
+
+  const content = document.getElementById("page-content");
+  const pageTitle = document.getElementById("page-title");
+  const printButton = document.getElementById("print-button");
+  const titles = {
+    dashboard:"Dashboard", sites:"Planting Sites", activities:"Planting Activities",
+    species:"Tree Species", seedlings:"Seedling Records", monitoring:"Survival Monitoring",
+    analytics:"Analytics & Reports", map:"Interactive Site Map", users:"User Management"
+  };
+
+  function escapeHtml(value) {
+    if (value === null || value === undefined) return "";
+    return String(value).replace(/[&<>"']/g, (char) => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "'":"&#039;"
+    }[char]));
+  }
+  function number(value) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed.toLocaleString() : "0";
+  }
+  function rate(value) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? `${parsed.toFixed(2)}%` : "0.00%";
+  }
+  function formatDate(value) {
+    if (!value) return "—";
+    const date = new Date(`${value}T00:00:00`);
+    return Number.isNaNaN(date.getTime()) ? escapeHtml(value) : date.toLocaleDateString(undefined, {year:"numeric",month:"short",day:"numeric"});
+  }
+
+  async function api(path, options = {}) {
+    const config = Object.assign({headers:{}}, options);
+    config.headers.Authorization = `Bearer ${token}`;
+    if (config.body && typeof config.body !== "string") {
+      config.headers["Content-Type"] = "application/json";
+      config.body = JSON.stringify(config.body);
+    }
+    let response;
+    try {
+      response = await fetch(path, config);
+    } catch (_) {
+      throw new Error("Cannot reach the server. Check the connection and try again.");
+    }
+    let payload = {};
+    try { payload = await response.json(); } catch (_) {}
+    if (response.status === 401) {
+      localStorage.removeItem("cs26_token");
+      localStorage.removeItem("cs26_user");
+      window.location.replace("/login");
+      throw new Error("Your session has expired.");
+    }
+    if (!response.ok) throw new Error(payload.error?.message || `Request failed (${response.status}).`);
+    return payload.data;
+  }
+
+  function toast(message, type = "") {
+    const node = document.createElement("div");
+    node.className = `toast ${type}`;
+    node.textContent = message;
+    document.getElementById("toast-region").appendChild(node);
+    setTimeout(() => node.remove(), 3600);
+  }
+  function errorState(message) {
+    content.innerHTML = `<div class="panel"><div class="alert alert-error">${escapeHtml(message)}</div><button class="button button-secondary" type="button" data-retry>Try again</button></div>`;
+    content.querySelector("[data-retry]").addEventListener("click", () => render());
+  }
+  function emptyRow(columns, message) {
+    return `<tr><td class="empty-state" colspan="${columns}">${escapeHtml(message)}</td></tr>`;
+  }
+  function tablePanel(headers, rows) {
+    return `<div class="table-panel"><div class="table-wrap"><table><thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  }
+
+  const sidebar = document.getElementById("sidebar");
+  const backdrop = document.getElementById("sidebar-backdrop");
+  function closeSidebar() {
+    sidebar.classList.remove("open");
+    backdrop.classList.remove("open");
+  }
+  document.getElementById("menu-button").addEventListener("click", () => {
+    sidebar.classList.add("open");
+    backdrop.classList.add("open");
+  });
+  document.getElementById("sidebar-close").addEventListener("click", closeSidebar);
+  backdrop.addEventListener("click", closeSidebar);
+
+  document.querySelectorAll(".nav-list a").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      event.preventEvent?.();
+      event.preventDefault();
+      closeSidebar();
+      history.pushState({}, "", link.getAttribute("href"));
+      render();
+    });
+  });
+  window.addEventListener("popstate", render);
+
+  if (user) {
+    document.getElementById("nav-user-name").textContent = user.name || user.username;
+    document.getElementById("nav-user-role").textContent = user.role || "member";
+    document.getElementById("user-avatar").textContent = (user.name || user.username || "U").charAt(0).toUpperCase();
+    if (user.role === "admin") document.querySelector(".admin-only").hidden = false;
+  }
+  document.getElementById("logout-button").addEventListener("click", () => {
+    localStorage.removeItem("cs26_token");
+    localStorage.removeItem("cs26_user");
+    window.location.replace("/login");
+  });
+  printButton.addEventListener("click", () => window.print());
+
+  async function render() {
+    let page = window.location.pathname.replace(/^\//, "") || "dashboard";
+    if (!titles[page]) page = "dashboard";
+    document.querySelectorAll(".nav-list a").forEach((link) => link.classList.toggle("active", link.dataset.page === page));
+    pageTitle.textContent = titles[page];
+    printButton.hidden = page !== "analytics";
+    content.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading data…</p></div>`;
+
+    try {
+      if (page === "dashboard") await renderDashboard();
+      else if (page === "sites") await renderSites();
+      else if (page === "activities") await renderActivities();
+      else if (page === "species") await renderSpecies();
+      else if (page === "seedlings") await renderSeedlings();
+      else if (page === "monitoring") await renderMonitoring();
+      else if (page === "analytics") await renderAnalytics();
+      else if (page === "map") await renderMap();
+      else if (page === "users") await renderUsers();
+    } catch (error) {
+      errorState(error.message);
+    }
+  }
+
+  async function renderDashboard() {
+    const [dashboard, siteRows] = await Promise.all([
+      api("/api/reports/dashboard"),
+      api("/api/reports/survival-by-site")
+    ]);
+    const planted = Number(dashboard.seedlings_planted || 0);
+    const alive = Number(dashboard.alive || 0);
+    const accounted = alive + Number(dashboard.dead || 0) + Number(dashboard.missing || 0);
+    const donutAlive = planted ? (alive / planted) * 360 : 0;
+    const donutDead = planted ? (Number(dashboard.dead || 0) / planted) * 360 : 0;
+    const chartMax = Math.max(...siteRows.map((row) => Number(row.survival_rate || 0)), 100);
+
+    content.innerHTML = `
+      <div class="stats-grid">
+        ${statCard("Planting Sites", dashboard.total_sites, "Registered locations", "⌖")}
+        ${statCard("Planting Activities", dashboard.total_activities, "Planting events", "◷")}
+        ${statCard("Seedlings Planted", dashboard.seedlings_planted, `${number(dashboard.total_species)} species`, "❖")}
+        ${statCard("Survival Rate", rate(dashboard.overall_survival_rate), `${number(alive)} of ${number(planted)} alive`, "◉")}
+      </div>
+      <div class="stats-grid">
+        ${statCard("Alive", dashboard.alive, "Latest monitoring", "●")}
+        ${statCard("Dead", dashboard.dead, "Latest monitoring", "●")}
+        ${statCard("Missing", dashboard.missing, "Latest monitoring", "●")}
+        ${statCard("Accounted", accounted, "Alive + dead + missing", "◆")}
+      </div>
+      <div class="dashboard-grid">
+        <section class="panel">
+          <div class="panel-header"><h3>Survival by planting site</h3><a href="/analytics">View report</a></div>
+          <div class="bar-chart" aria-label="Survival rate chart">
+            ${siteRows.length ? siteRows.map((row) => {
+              const value = Number(row.survival_rate || 0);
+              const height = chartMax ? (value / chartMax) * 100 : 0;
+              return `<div class="bar-column" title="${escapeHtml(row.site_name)}: ${rate(value)}"><span class="bar-value">${value.toFixed(1)}%</span><div class="bar" style="height:${height}%"></div><span class="bar-label">${escapeHtml(row.site_name)}</span></div>`;
+            }).join("") : `<p class="empty-state">No planting sites available.</p>`}
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-header"><h3>Latest status</h3></div>
+          <div class="donut-wrap">
+            <div class="donut" style="background:conic-gradient(var(--green-700) 0deg ${donutAlive}deg,#d79a32 ${donutAlive}deg ${donutAlive + donutDead}deg,#dfe7e2 ${donutAlive + donutDead}deg 360deg)">
+              <div class="donut-center"><strong>${rate(dashboard.overall_survival_rate)}</strong><span>overall survival</span></div>
+            </div>
+          </div>
+        </section>
+      </div>`;
+  }
+  function statCard(label, value, note, icon) {
+    return `<article class="stat-card"><div class="stat-card-top"><div><span class="stat-card-label">${escapeHtml(label)}</span><strong class="stat-card-value">${typeof value === "number" ? number(value) : escapeHtml(value)}</strong></div><div class="stat-card-icon stat-icon">${escapeHtml(icon)}</div></div><span class="stat-card-note">${escapeHtml(note)}</span></article>`;
+  }
+
+  function openDialog(title, fields, submitLabel, onSubmit) {
+    const backdropNode = document.getElementById("dialog-backdrop");
+    const form = document.getElementById("dialog-form");
+    document.getElementById("dialog-title").textContent = title;
+    form.innerHTML = `<div class="form-grid">${fields.map((field) => `
+      <div class="field ${field.full ? "field-full" : ""}">
+        <label for="field-${escapeHtml(field.name)}">${escapeHtml(field.label)}${field.required ? " *" : ""}</label>
+        ${field.type === "textarea"
+          ? `<textarea id="field-${escapeHtml(field.name)}" name="${escapeHtml(field.name)}"${field.required ? " required" : ""}>${escapeHtml(field.value ?? "")}</textarea>`
+          : field.options
+            ? `<select id="field-${escapeHtml(field.name)}" name="${escapeHtml(field.name)}"${field.required ? " required" : ""}><option value="">Select…</option>${field.options.map((option) => `<option value="${escapeHtml(option.value)}"${String(option.value) === String(field.value) ? " selected" : ""}>${escapeHtml(option.label)}</option>`).join("")}</select>`
+            : `<input id="field-${escapeHtml(field.name)}" name="${escapeHtml(field.name)}" type="${escapeHtml(field.type || "text")}" value="${escapeHtml(field.value ?? "")}"${field.required ? " required" : ""}${field.min !== undefined ? ` min="${escapeHtml(field.min)}"` : ""}>`
+        }
+        <span class="field-error"></span>
+      </div>`).join("")}</div>
+      <div class="form-actions"><button class="button button-secondary" type="button" data-cancel>Cancel</button><button class="button button-primary" type="submit">${escapeHtml(submitLabel)}</button></div>`;
+    backdropNode.hidden = false;
+    form.querySelector("[data-cancel]").addEventListener("click", closeDialog);
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const values = {};
+      fields.forEach((field) => {
+        const input = form.elements[field.name];
+        if (field.type === "number") values[field.name] = input.value === "" ? null : Number(input.value);
+        else values[field.name] = input.value;
+      });
+      const submit = form.querySelector('[type="submit"]');
+      submit.disabled = true;
+      try {
+        await onSubmit(values);
+        closeDialog();
+      } catch (error) {
+        toast(error.message, "error");
+      } finally {
+        submit.disabled = false;
+      }
+    };
+  }
+  function closeDialog() {
+    document.getElementById("dialog-backdrop").hidden = true;
+  }
+  document.getElementById("dialog-close").addEventListener("click", closeDialog);
+  document.getElementById("dialog-backdrop").addEventListener("click", (event) => {
+    if (event.target.id === "dialog-backdrop") closeDialog();
+  });
+
+  async function renderSites() {
+    const rows = await api("/api/sites");
+    content.innerHTML = `
+      <div class="page-header"><div><h2>Planting Sites</h2><p>Locations, area information, and coordinates.</p></div><button class="button button-primary" id="add-site" type="button">+ Add site</button></div>
+      ${tablePanel(["Name","Municipality","Province","Area","Location","Actions"], rows.length ? rows.map((row) => `
+        <tr><td><strong>${escapeHtml(row.name)}</strong></td><td>${escapeHtml(row.municipality || "—")}</td><td>${escapeHtml(row.province || "—")}</td><td>${row.area_hectares == null ? "—" : `${escapeHtml(row.area_hectares)} ha`}</td><td>${row.latitude == null || row.longitude == null ? "Not set" : `${escapeHtml(row.latitude)}, ${escapeHtml(row.longitude)}`}</td><td><div class="table-actions"><button type="button" data-edit="${row.id}">Edit</button><button type="button" class="delete" data-delete="${row.id}">Delete</button></div></td></tr>`).join("") : emptyRow(6,"No planting sites have been recorded."))}
+      </div>`;
+    bindCrud(rows, "site");
+  }
+
+  function bindCrud(rows, kind) {
+    const add = document.getElementById(`add-${kind}`);
+    if (add) add.addEventListener("click", () => openKindDialog(kind, null));
+    content.querySelectorAll("[data-edit]").forEach((button) => button.addEventListener("click", () => {
+      openKindDialog(kind, rows.find((row) => row.id === Number(button.dataset.edit)));
+    }));
+    content.querySelectorAll("[data-delete]").forEach((button) => button.addEventListener("click", async () => {
+      if (!window.confirm("Delete this record? This may also remove related records.")) return;
+      try {
+        await api(`/api/${kind === "site" ? "sites" : kind === "activity" ? "activities" : kind === "species" ? "species" : kind === "seedling" ? "seedlings" : kind === "monitoring" ? "monitoring" : "users"}/${button.dataset.delete}`, {method:"DELETE"});
+        toast("Record deleted.");
+        render();
+      } catch (error) { toast(error.message, "error"); }
+    }));
+  }
+
+  async function openKindDialog(kind, existing) {
+    let fields, path, method, title;
+    if (kind === "site") {
+      title = existing ? "Edit planting site" : "Add planting site";
+      fields = [
+        {name:"name",label:"Site name",required:true,value:existing?.name,full:true},
+        {name:"address",label:"Address",value:existing?.address,full:true},
+        {name:"municipality",label:"Municipality",value:existing?.municipality},
+        {name:"province",label:"Province",value:existing?.province},
+        {name:"latitude",label:"Latitude",type:"number",value:existing?.latitude},
+        {name:"longitude",label:"Longitude",type:"number",value:existing?.longitude},
+        {name:"area_hectares",label:"Area (hectares)",type:"number",value:existing?.area_hectares,full:true}
+      ];
+      path = existing ? `/api/sites/${existing.id}` : "/api/sites"; method = existing ? "PUT" : "POST";
+    } else if (kind === "activity") {
+      const sites = await api("/api/sites");
+      title = existing ? "Edit planting activity" : "Add planting activity";
+      fields = [
+        {name:"name",label:"Activity name",required:true,value:existing?.name,full:true},
+        {name:"site_id",label:"Planting site",required:true,type:"number",value:existing?.site_id,options:sites.map((site) => ({value:site.id,label:site.name}))},
+        {name:"planting_date",label:"Planting date",required:true,type:"date",value:existing?.planting_date},
+        {name:"notes",label:"Notes",type:"textarea",value:existing?.notes,full:true}
+      ];
+      path = existing ? `/api/activities/${existing.id}` : "/api/activities"; method = existing ? "PUT" : "POST";
+    } else if (kind === "species") {
+      title = existing ? "Edit tree species" : "Add tree species";
+      fields = [
+        {name:"name",label:"Common name",required:true,value:existing?.name,full:true},
+        {name:"scientific_name",label:"Scientific name",value:existing?.scientific_name,full:true},
+        {name:"description",label:"Description",type:"textarea",value:existing?.description,full:true}
+      ];
+      path = existing ? `/api/species/${existing.id}` : "/api/species"; method = existing ? "PUT" : "POST";
+    } else if (kind === "seedling") {
+      const [activities,species] = await Promise.all([api("/api/activities"),api("/api/species")]);
+      title = existing ? "Edit seedling record" : "Add seedling record";
+      fields = [
+        {name:"activity_id",label:"Planting activity",required:true,type:"number",value:existing?.activity_id,options:activities.map((activity) => ({value:activity.id,label:activity.name}))},
+        {name:"species_id",label:"Tree species",required:true,type:"number",value:existing?.species_id,options:species.map((item) => ({value:item.id,label:item.name}))},
+        {name:"quantity_planted",label:"Quantity planted",required:true,type:"number",min:0,value:existing?.quantity_planted}
+      ];
+      path = existing ? `/api/seedlings/${existing.id}` : "/api/seedlings"; method = existing ? "PUT" : "POST";
+    } else if (kind === "monitoring") {
+      const seedlings = await api("/api/seedlings");
+      title = existing ? "Edit monitoring record" : "Record survival monitoring";
+      fields = [
+        {name:"seedling_record_id",label:"Seedling record",required:true,type:"number",value:existing?.seedling_record_id,options:seedlings.map((record) => ({value:record.id,label:`Record #${record.id} · ${record.species_name || "Species"} · ${record.quantity_planted} planted`}))},
+        {name:"monitoring_date",label:"Monitoring date",required:true,type:"date",value:existing?.monitoring_date},
+        {name:"alive_count",label:"Alive",required:true,type:"number",min:0,value:existing?.alive_count},
+        {name:"dead_count",label:"Dead",required:true,type:"number",min:0,value:existing?.dead_count},
+        {name:"missing_count",label:"Missing",required:true,type:"number",min:0,value:existing?.missing_count},
+        {name:"notes",label:"Notes",type:"textarea",value:existing?.notes,full:true}
+      ];
+      path = existing ? `/api/monitoring/${existing.id}` : "/api/monitoring"; method = existing ? "PUT" : "POST";
+    } else if (kind === "user") {
+      title = existing ? "Edit user" : "Add user";
+      fields = [
+        {name:"name",label:"Full name",required:true,value:existing?.name,full:true},
+        {name:"username",label:"Username",required:true,value:existing?.username},
+        {name:"role",label:"Role",required:true,value:existing?.role,options:[{value:"admin",label:"Administrator"},{value:"member",label:"Member"}]},
+        {name:"password",label:"Password",type:"password",value:"",required:!existing,full:true}
+      ];
+      path = existing ? `/api/users/${existing.id}` : "/api/users"; method = existing ? "PUT" : "POST";
+    }
+    openDialog(title, fields, existing ? "Save changes" : "Create record", async (values) => {
+      if (kind === "user" && existing && !values.password) delete values.password;
+      await api(path, {method,body:values});
+      toast(existing ? "Changes saved." : "Record created.");
+      render();
+    });
+  }
+
+  async function renderActivities() {
+    const [rows,sites] = await Promise.all([api("/api/activities"),api("/api/sites")]);
+    content.innerHTML = `
+      <div class="page-header"><div><h2>Planting Activities</h2><p>Planting events and their associated sites.</p></div><button class="button button-primary" id="add-activity" type="button">+ Add activity</button></div>
+      ${tablePanel(["Activity","Site","Planting date","Notes","Actions"], rows.length ? rows.map((row) => `<tr><td><strong>${escapeHtml(row.name)}</strong></td><td>${escapeHtml(row.site_name || sites.find((s) => s.id === row.site_id)?.name || "—")}</td><td>${escapeHtml(formatDate(row.planting_date))}</td><td>${escapeHtml(row.notes || "—")}</td><td><div class="table-actions"><button type="button" data-edit="${row.id}">Edit</button><button type="button" class="delete" data-delete="${row.id}">Delete</button></div></td></tr>`).join("") : emptyRow(5,"No planting activities have been recorded."))}
+      </div>`;
+    bindCrud(rows,"activity");
+  }
+
+  async function renderSpecies() {
+    const rows = await api("/api/species");
+    content.innerHTML = `
+      <div class="page-header"><div><h2>Tree Species</h2><p>Species catalog for planting records.</p></div><button class="button button-primary" id="add-species" type="button">+ Add species</button></div>
+      ${tablePanel(["Common name","Scientific name","Description","Actions"], rows.length ? rows.map((row) => `<tr><td><strong>${escapeHtml(row.name)}</strong></td><td><em>${escapeHtml(row.scientific_name || "—")}</em></td><td>${escapeHtml(row.description || "—")}</td><td><div class="table-actions"><button type="button" data-edit="${row.id}">Edit</button><button type="button" class="delete" data-delete="${row.id}">Delete</button></div></td></tr>`).join("") : emptyRow(4,"No tree species have been recorded."))}
+      </div>`;
+    bindCrud(rows,"species");
+  }
+
+  async function renderSeedlings() {
+    const [rows,activities,species] = await Promise.all([api("/api/seedlings"),api("/api/activities"),api("/api/species")]);
+    content.innerHTML = `
+      <div class="page-header"><div><h2>Seedling Records</h2><p>Quantity planted by activity and species.</p></div><button class="button button-primary" id="add-seedling" type="button">+ Add record</button></div>
+      ${tablePanel(["Record","Activity","Species","Quantity planted","Actions"], rows.length ? rows.map((row) => `<tr><td>#${row.id}</td><td>${escapeHtml(activities.find((a) => a.id === row.activity_id)?.name || `Activity ${row.activity_id}`)}</td><td>${escapeHtml(row.species_name || species.find((s) => s.id === row.species_id)?.name || "—")}</td><td><strong>${number(row.quantity_planted)}</strong></td><td><div class="table-actions"><button type="button" data-edit="${row.id}">Edit</button><button type="button" class="delete" data-delete="${row.id}">Delete</button></div></td></tr>`).join("") : emptyRow(5,"No seedling records have been created."))}
+      </div>`;
+    bindCrud(rows,"seedling");
+  }
+
+  async function renderMonitoring() {
+    const [rows,seedlings,species] = await Promise.all([api("/api/monitoring"),api("/api/seedlings"),api("/api/species")]);
+    content.innerHTML = `
+      <div class="monitor-summary">
+        <section class="panel"><span>Monitoring records</span><strong>${number(rows.length)}</strong></section>
+        <section class="panel"><span>Seedling records</span><strong>${number(seedlings.length)}</strong></section>
+        <section class="panel"><span>Species monitored</span><strong>${number(new Set(seedlings.map((row) => row.species_id)).size)}</strong></section>
+      </div>
+      <div class="page-header"><div><h2>Monitoring History</h2><p>Latest field counts and historical observations.</p></div><button class="button button-primary" id="add-monitoring" type="button">+ Add monitoring</button></div>
+      ${tablePanel(["Date","Seedling record","Alive","Dead","Missing","Survival","Actions"], rows.length ? rows.map((row) => {
+        const seedling = seedlings.find((item) => item.id === row.seedling_record_id);
+        const speciesName = seedling?.species_name || species.find((item) => item.id === seedling?.species_id)?.name || "Seedling record";
+        return `<tr><td>${escapeHtml(formatDate(row.monitoring_date))}</td><td><strong>#${row.seedling_record_id}</strong><br><span style="color:var(--muted);font-size:.75rem">${escapeHtml(speciesName)}</span></td><td>${number(row.alive_count)}</td><td>${number(row.dead_count)}</td><td>${number(row.missing_count)}</td><td><span class="badge">${rate(row.survival_rate)}</span></td><td><div class="table-actions"><button type="button" data-edit="${row.id}">Edit</button><button type="button" class="delete" data-delete="${row.id}">Delete</button></div></td></tr>`;
+      }).join("") : emptyRow(7,"No monitoring records have been created."))}
+      </div>`;
+    bindCrud(rows,"monitoring");
+  }
+
+  async function renderAnalytics() {
+    const [dashboard,bySite,bySpecies,monitoring] = await Promise.all([
+      api("/api/reports/dashboard"),
+      api("/api/reports/survival-by-site"),
+      api("/api/reports/survival-by-species"),
+      api("/api/monitoring")
+    ]);
+    const trend = [...monitoring].sort((a,b) => String(a.monitoring_date).localeCompare(String(b.monitoring_date)));
+    content.innerHTML = `
+      <div class="page-header"><div><h2>Analytics & Reports</h2><p>Survival summaries generated from the current database.</p></div><div class="toolbar"><input class="field search-input" id="report-filter" aria-label="Filter reports" placeholder="Filter by name…"></div></div>
+      <div class="analytics-grid">
+        <section class="panel"><div class="panel-header"><h3>Survival by planting site</h3></div><div id="site-report">${bySite.map((row) => reportRow(row.site_name,row)).join("") || '<p class="empty-state">No site report data.</p>'}</div></section>
+        <section class="panel"><div class="panel-header"><h3>Survival by species</h3></div><div id="species-report">${bySpecies.map((row) => reportRow(row.species_name,row)).join("") || '<p class="empty-state">No species report data.</p>'}</div></section>
+        <section class="panel"><div class="panel-header"><h3>Monitoring trend</h3></div><div class="bar-chart" style="min-height:200px">${trend.length ? trend.map((row) => {
+          const height = Math.max(2, Math.min(100, Number(row.survival_rate || 0)));
+          return `<div class="bar-column" title="${escapeHtml(formatDate(row.monitoring_date))}: ${rate(row.survival_rate)}"><span class="bar-value">${Number(row.survival_rate || 0).toFixed(0)}%</span><div class="bar" style="height:${height}%"></div><span class="bar-label">${escapeHtml(formatDate(row.monitoring_date).replace(/, 20\d\d/, ""))}</span></div>`;
+        }).join("") : '<p class="empty-state">No monitoring history available.</p>'}</div></section>
+        <section class="panel"><div class="panel-header"><h3>Program summary</h3></div>
+          ${statCard("Seedlings planted",dashboard.seedlings_planted,"All seedling records","❖")}
+          <div style="height:8px"></div>
+          ${statCard("Overall survival",rate(dashboard.overall_survival_rate),"Latest monitoring counts","◉")}
+        </section>
+      </div>`;
+    document.getElementById("report-filter").addEventListener("input", (event) => {
+      const query = event.target.value.toLowerCase();
+      document.querySelectorAll("#site-report .report-row,#species-report .report-row").forEach((row) => {
+        row.hidden = !row.textContent.toLowerCase().includes(query);
+      });
+    });
+  }
+  function reportRow(name,row) {
+    const value = Number(row.survival_rate || 0);
+    return `<div class="report-row"><div><strong>${escapeHtml(name)}</strong><div class="progress"><span style="width:${Math.max(0,Math.min(100,value))}%"></span></div></div><span>${number(row.seedlings_planted)} planted</span><span>${number(row.alive)} alive</span><strong>${rate(value)}</strong></div>`;
+  }
+
+  async function renderMap() {
+    const sites = await api("/api/sites");
+    content.innerHTML = `<div class="page-header"><div><h2>Interactive Site Map</h2><p>Locations that include latitude and longitude.</p></div></div><div class="map-layout"><div id="site-map"></div><aside class="panel site-list">${sites.map((site) => `<div class="site-item" data-site="${site.id}"><strong>${escapeHtml(site.name)}</strong><span>${escapeHtml([site.address,site.municipality,site.province].filter(Boolean).join(", ") || "Location details not provided")}</span></div>`).join("") || '<p class="empty-state">No planting sites available.</p>'}</aside></div>`;
+    const located = sites.filter((site) => site.latitude !== null && site.longitude !== null);
+    if (typeof L === "undefined") {
+      document.getElementById("site-map").innerHTML = `<div class="empty-state">Interactive map library could not be loaded. ${located.length ? `${located.length} planting location${located.length === 1 ? "" : "s"} with coordinates remain available in the site list.` : "No coordinates have been recorded."}</div>`;
+      return;
+    }
+    const map = L.map("site-map");
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
+    const markers = [];
+    located.forEach((site) => {
+      const marker = L.marker([site.latitude,site.longitude]).addTo(map);
+      marker.bindPopup(`<strong>${escapeHtml(site.name)}</strong><br>${escapeHtml([site.address,site.municipality,site.province].filter(Boolean).join(", ") || "No address details")}`);
+      marker.on("click", () => {});
+      markers.push(marker);
+    });
+    if (markers.length) {
+      const group = L.featureGroup(markers);
+      map.fitBounds(group.getBounds().pad(.25));
+      content.querySelectorAll("[data-site]").forEach((item) => item.addEventListener("click", () => {
+        const site = located.find((row) => row.id === Number(item.dataset.site));
+        if (site) { map.setView([site.latitude,site.longitude],13); markers.find((marker) => marker.getLatLng().lat === site.latitude && marker.getLatLng().lng === site.longitude)?.openPopup(); }
+      }));
+    } else {
+      map.setView([12.8797,121.7740],5);
+      document.querySelector(".site-list").insertAdjacentHTML("afterbegin",'<div class="alert alert-info">No planting sites have coordinates yet.</div>');
+    }
+  }
+
+  async function renderUsers() {
+    if (user?.role !== "admin") {
+      content.innerHTML = `<div class="panel"><div class="alert alert-error">Administrator access is required.</div></div>`;
+      return;
+    }
+    const rows = await api("/api/users");
+    content.innerHTML = `
+      <div class="page-header"><div><h2>User Management</h2><p>Administrator accounts and roles.</p></div><button class="button button-primary" id="add-user" type="button">+ Add user</button></div>
+      ${tablePanel(["Name","Username","Role","Actions"], rows.length ? rows.map((row) => `<tr><td><strong>${escapeHtml(row.name)}</strong></td><td>${escapeHtml(row.username)}</td><td><span class="badge role-${escapeHtml(row.role)}">${escapeHtml(row.role)}</span></td><td><div class="table-actions"><button type="button" data-edit="${row.id}">Edit</button><button type="button" class="delete" data-delete="${row.id}">Delete</button></div></td></tr>`).join("") : emptyRow(4,"No users have been recorded."))}
+      </div>`;
+    bindCrud(rows,"user");
+  }
+
+  render();
+})();
