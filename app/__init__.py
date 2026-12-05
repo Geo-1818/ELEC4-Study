@@ -1,6 +1,6 @@
 import os
 
-from flask import Flask
+from flask import Flask, render_template
 from werkzeug.exceptions import HTTPException
 
 from app.extensions import db, jwt
@@ -23,6 +23,23 @@ def create_app(config_object=None):
     app.register_blueprint(users_bp)
     app.register_blueprint(crud_bp)
     app.register_blueprint(reports_bp)
+
+    @app.get("/")
+    @app.get("/dashboard")
+    @app.get("/sites")
+    @app.get("/activities")
+    @app.get("/species")
+    @app.get("/seedlings")
+    @app.get("/monitoring")
+    @app.get("/analytics")
+    @app.get("/map")
+    @app.get("/users")
+    def application():
+        return render_template("app.html")
+
+    @app.get("/login")
+    def login_page():
+        return render_template("login.html")
 
     @app.errorhandler(404)
     def not_found(exc):

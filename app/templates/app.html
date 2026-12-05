@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TreeTrack · CS-26</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIINfQ3ynh1G4JY6cPnyNl7xI6rj5fD3WfA=" crossorigin="">
+</head>
+<body class="app-body">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-mark" aria-hidden="true">T</div>
+      <div>
+        <strong>TreeTrack</strong>
+        <span>CS-26</span>
+      </div>
+      <button class="icon-button sidebar-close" id="sidebar-close" aria-label="Close navigation">×</button>
+    </div>
+    <nav class="nav-list" aria-label="Primary navigation">
+      <a href="/dashboard" data-page="dashboard"><span>▦</span>Dashboard</a>
+      <a href="/sites" data-page="sites"><span>⌖</span>Planting Sites</a>
+      <a href="/activities" data-page="activities"><span>◷</span>Planting Activities</a>
+      <a href="/species" data-page="species"><span>♧</span>Species</a>
+      <a href="/seedlings" data-page="seedlings"><span>❖</span>Seedlings</a>
+      <a href="/monitoring" data-page="monitoring"><span>◉</span>Survival Monitoring</a>
+      <a href="/analytics" data-page="analytics"><span>▥</span>Analytics & Reports</a>
+      <a href="/map" data-page="map"><span>◎</span>Site Map</a>
+      <a href="/users" data-page="users" class="admin-only" hidden><span>♟</span>User Management</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-avatar" id="user-avatar">A</div>
+      <div class="user-copy">
+        <strong id="nav-user-name">User</strong>
+        <span id="nav-user-role">Member</span>
+      </div>
+      <button class="icon-button" id="logout-button" title="Sign out" aria-label="Sign out">↪</button>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+  <div class="app-main">
+    <header class="topbar">
+      <button class="icon-button menu-button" id="menu-button" aria-label="Open navigation">☰</button>
+      <div>
+        <p class="topbar-context">CS-26 Tree Planting Program</p>
+        <h1 id="page-title">Dashboard</h1>
+      </div>
+      <button class="button button-secondary" id="print-button" type="button" hidden>Print report</button>
+    </header>
+
+    <main id="page-content" class="page-content" tabindex="-1">
+      <div class="loading-state"><div class="spinner"></div><p>Loading data…</p></div>
+    </main>
+  </div>
+
+  <div id="dialog-backdrop" class="dialog-backdrop" hidden>
+    <section id="dialog" class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <header class="dialog-header">
+        <h2 id="dialog-title">Record</h2>
+        <button class="icon-button" id="dialog-close" type="button" aria-label="Close">×</button>
+      </header>
+      <form id="dialog-form"></form>
+    </section>
+  </div>
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>
