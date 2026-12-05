@@ -44,6 +44,9 @@ def auth(token):
 
 
 def test_login_and_health(client):
+    root = client.get("/")
+    assert root.status_code == 200
+    assert root.get_json()["health"] == "/api/health"
     assert client.get("/api/health").get_json() == {"status": "ok"}
     response = client.post("/api/auth/login", json={"username": "admin", "password": "Admin123!"})
     assert response.status_code == 200

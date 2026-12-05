@@ -36,6 +36,15 @@ def create_app(config_object=None):
     def health():
         return {"status": "ok"}
 
+    @app.get("/")
+    def index():
+        return {
+            "status": "ok",
+            "message": "ELEC4-Study API is running",
+            "api": "/api",
+            "health": "/api/health",
+        }
+
     @app.cli.command("init-db")
     def init_db_command():
         with app.app_context():
