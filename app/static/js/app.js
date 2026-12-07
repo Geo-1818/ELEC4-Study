@@ -35,7 +35,7 @@
   function formatDate(value) {
     if (!value) return "—";
     const date = new Date(`${value}T00:00:00`);
-    return Number.isNaNaN(date.getTime()) ? escapeHtml(value) : date.toLocaleDateString(undefined, {year:"numeric",month:"short",day:"numeric"});
+    return Number.isNaN(date.getTime()) ? escapeHtml(value) : date.toLocaleDateString(undefined, {year:"numeric",month:"short",day:"numeric"});
   }
 
   async function api(path, options = {}) {

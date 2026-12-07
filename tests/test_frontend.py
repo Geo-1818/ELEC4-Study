@@ -54,3 +54,9 @@ def test_frontend_static_assets_are_available(frontend_client):
     assert app_js.status_code == 200
     assert login_js.status_code == 200
     assert b"cs26_token" in login_js.data
+
+
+def test_frontend_uses_valid_number_isnan(frontend_client):
+    app_js = frontend_client.get("/static/js/app.js")
+    assert b"Number.isNaN(date.getTime())" in app_js.data
+    assert b"Number.isNaNaN" not in app_js.data
