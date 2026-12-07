@@ -418,31 +418,45 @@
   async function renderMap() {
     const sites = await api("/api/sites");
     content.innerHTML = `<div class="page-header"><div><h2>Interactive Site Map</h2><p>Locations that include latitude and longitude.</p></div></div><div class="map-layout"><div id="site-map"></div><aside class="panel site-list">${sites.map((site) => `<div class="site-item" data-site="${site.id}"><strong>${escapeHtml(site.name)}</strong><span>${escapeHtml([site.address,site.municipality,site.province].filter(Boolean).join(", ") || "Location details not provided")}</span></div>`).join("") || '<p class="empty-state">No planting sites available.</p>'}</aside></div>`;
-    const located = sites.filter((site) => site.latitude !== null && site.longitude !== null);
+    const located = sites.map((site) => {
+      if (site.latitude == null || site.longitude == null || site.latitude === "" || site.longitude === "") return null;
+      const latitude = Number(site.latitude);
+      const longitude = Number(site.longitude);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
+      return Object.assign({}, site, {latitude, longitude});
+    }).filter(Boolean);
     if (typeof L === "undefined") {
       document.getElementById("site-map").innerHTML = `<div class="empty-state">Interactive map library could not be loaded. ${located.length ? `${located.length} planting location${located.length === 1 ? "" : "s"} with coordinates remain available in the site list.` : "No coordinates have been recorded."}</div>`;
       return;
     }
     const map = L.map("site-map");
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
-    const markers = [];
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap contributors",maxZoom:19}).addTo(map);
+    const markers = new Map();
     located.forEach((site) => {
       const marker = L.marker([site.latitude,site.longitude]).addTo(map);
       marker.bindPopup(`<strong>${escapeHtml(site.name)}</strong><br>${escapeHtml([site.address,site.municipality,site.province].filter(Boolean).join(", ") || "No address details")}`);
-      marker.on("click", () => {});
-      markers.push(marker);
+      markers.set(site.id, marker);
     });
-    if (markers.length) {
-      const group = L.featureGroup(markers);
-      map.fitBounds(group.getBounds().pad(.25));
-      content.querySelectorAll("[data-site]").forEach((item) => item.addEventListener("click", () => {
-        const site = located.find((row) => row.id === Number(item.dataset.site));
-        if (site) { map.setView([site.latitude,site.longitude],13); markers.find((marker) => marker.getLatLng().lat === site.latitude && marker.getLatLng().lng === site.longitude)?.openPopup(); }
-      }));
+    if (markers.size) {
+      const markerGroup = L.featureGroup(Array.from(markers.values()));
+      if (markers.size === 1) {
+        const site = located[0];
+        map.setView([site.latitude,site.longitude],13);
+      } else {
+        map.fitBounds(markerGroup.getBounds(), {padding:[24,24],maxZoom:13});
+      }
     } else {
       map.setView([12.8797,121.7740],5);
-      document.querySelector(".site-list").insertAdjacentHTML("afterbegin",'<div class="alert alert-info">No planting sites have coordinates yet.</div>');
+      document.querySelector(".site-list").insertAdjacentHTML("afterbegin",'<div class="alert alert-info">No planting sites have valid coordinates yet.</div>');
     }
+    content.querySelectorAll("[data-site]").forEach((item) => item.addEventListener("click", () => {
+      const siteId = Number(item.dataset.site);
+      const site = located.find((row) => row.id === siteId);
+      const marker = markers.get(siteId);
+      if (!site || !marker) return;
+      map.setView([site.latitude,site.longitude],13);
+      marker.openPopup();
+    }));
   }
 
   async function renderUsers() {
