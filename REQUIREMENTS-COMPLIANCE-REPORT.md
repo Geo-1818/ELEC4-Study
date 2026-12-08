@@ -87,7 +87,7 @@ Comparison runner: naive implementation 1 failure, engineered implementation 0 f
 - [Procfile](Procfile) uses `gunicorn run:app`.
 - [render.yaml](render.yaml) declares Python hosting, build command, start command, and secret variables.
 - Render live URL: https://elec4-study.onrender.com
-- Deployment verification: HTTP 503 was observed during automated verification, so live HTTPS smoke testing and registration/pipeline/admin/member checks remain manual.
+- Deployment verification: `/api/health` returned HTTP 200. `/login` returned HTTP 503 during Playwright verification, so live HTTPS login, registration, pipeline, admin/member, and CRUD checks remain manual.
 
 ## Git and Contributors
 

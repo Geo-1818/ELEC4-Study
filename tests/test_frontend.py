@@ -35,6 +35,11 @@ class FrontendTestCase(unittest.TestCase):
         self.assertEqual(self.client.get("/static/js/app.js").status_code, 200)
         self.assertIn(b"pipeline", self.client.get("/static/js/app.js").data)
 
+    def test_member_navigation_excludes_user_management(self):
+        app_js = self.client.get("/static/js/app.js").data
+        self.assertIn(b'user?.role !== "admin"', app_js)
+        self.assertIn(b'page === "users"', app_js)
+
 
 if __name__ == "__main__":
     unittest.main()

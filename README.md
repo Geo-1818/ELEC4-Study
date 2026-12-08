@@ -152,7 +152,7 @@ Current result is recorded in [docs/test-results.txt](docs/test-results.txt).
 
 Use `Procfile` with `gunicorn run:app`. Set all production secrets, `FLASK_ENV=production`, `AUTO_SEED=true`, and a persistent database URL if available. SQLite on free ephemeral hosts can be reset; use persistent storage or a managed database for production. Free-tier limits can include sleep, storage loss, and external API quota limits.
 
-Live verification: `https://elec4-study.onrender.com` returned HTTP 503 during automated verification, so live deployment remains manual-action required until Render is restarted or redeployed and credentials are provided for authenticated smoke testing.
+Live verification: the `/api/health` route currently returns HTTP 200, while automated verification of `/login` received HTTP 503. Live login, CRUD, pipeline, and authenticated testing remain manual-action required until the Render service is redeployed or restarted and credentials are provided.
 
 ## 15. AI slop vs. engineered comparison
 

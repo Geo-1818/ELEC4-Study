@@ -110,8 +110,10 @@
     document.getElementById("nav-user-name").textContent = user.name || user.username;
     document.getElementById("nav-user-role").textContent = user.role || "member";
     document.getElementById("user-avatar").textContent = (user.name || user.username || "U").charAt(0).toUpperCase();
-    if (user.role === "admin") document.querySelector(".admin-only").hidden = false;
   }
+  document.querySelectorAll(".admin-only").forEach((element) => {
+    if (user?.role !== "admin") element.remove();
+  });
   document.getElementById("logout-button").addEventListener("click", () => {
     localStorage.removeItem("cs26_token");
     localStorage.removeItem("cs26_user");
@@ -121,6 +123,10 @@
 
   async function render() {
     let page = window.location.pathname.replace(/^\//, "") || "dashboard";
+    if (page === "users" && user?.role !== "admin") {
+      history.replaceState({}, "", "/dashboard");
+      page = "dashboard";
+    }
     if (!titles[page]) page = "dashboard";
     document.querySelectorAll(".nav-list a").forEach((link) => link.classList.toggle("active", link.dataset.page === page));
     pageTitle.textContent = titles[page];

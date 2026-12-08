@@ -3,11 +3,12 @@ Run manually; Playwright is a capture tool, not a runtime dependency.
 """
 
 from pathlib import Path
+import os
 import shutil
 from playwright.sync_api import sync_playwright
 
 
-BASE = "http://127.0.0.1:5050"
+BASE = os.getenv("SCREENSHOT_BASE", "http://127.0.0.1:5050")
 OUTPUT = Path("app/static/img/compare")
 
 
