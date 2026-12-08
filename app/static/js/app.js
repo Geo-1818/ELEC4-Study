@@ -124,7 +124,8 @@
 
   async function render() {
     let page = window.location.pathname.replace(/^\//, "") || "dashboard";
-    if (page === "users" && user?.role !== "admin") {
+    const adminPages = ["users", "pipeline", "architecture", "compare", "contributors"];
+    if (adminPages.includes(page) && user?.role !== "admin") {
       history.replaceState({}, "", "/dashboard");
       page = "dashboard";
     }

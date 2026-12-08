@@ -35,10 +35,14 @@ class FrontendTestCase(unittest.TestCase):
         self.assertEqual(self.client.get("/static/js/app.js").status_code, 200)
         self.assertIn(b"pipeline", self.client.get("/static/js/app.js").data)
 
-    def test_member_navigation_excludes_user_management(self):
+    def test_member_navigation_excludes_admin_pages(self):
+        app_html = self.client.get("/").data
         app_js = self.client.get("/static/js/app.js").data
+        for page in ("users", "pipeline", "architecture", "compare", "contributors"):
+            with self.subTest(page=page):
+                self.assertIn(f'data-page="{page}" class="admin-only" hidden'.encode(), app_html)
         self.assertIn(b'user?.role !== "admin"', app_js)
-        self.assertIn(b'page === "users"', app_js)
+        self.assertIn(b'adminPages.includes(page)', app_js)
 
     def test_contributors_frontend_includes_estifanie(self):
         app_html = self.client.get("/").data
