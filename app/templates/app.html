@@ -28,6 +28,9 @@
       <a href="/analytics" data-page="analytics"><span>▥</span>Analytics & Reports</a>
       <a href="/map" data-page="map"><span>◎</span>Site Map</a>
       <a href="/users" data-page="users" class="admin-only" hidden><span>♟</span>User Management</a>
+      <a href="/pipeline" data-page="pipeline"><span>⟳</span>Pipeline</a>
+      <a href="/architecture" data-page="architecture"><span>⌘</span>Architecture</a>
+      <a href="/compare" data-page="compare"><span>≡</span>Slop vs Engineered</a>
     </nav>
     <div class="sidebar-footer">
       <div class="user-avatar" id="user-avatar">A</div>
@@ -68,6 +71,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
   <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </body>
 </html>

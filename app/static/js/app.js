@@ -15,7 +15,8 @@
   const titles = {
     dashboard:"Dashboard", sites:"Planting Sites", activities:"Planting Activities",
     species:"Tree Species", seedlings:"Seedling Records", monitoring:"Survival Monitoring",
-    analytics:"Analytics & Reports", map:"Interactive Site Map", users:"User Management"
+    analytics:"Analytics & Reports", map:"Interactive Site Map", users:"User Management",
+    pipeline:"Processing Pipeline", architecture:"System Architecture", compare:"Slop vs Engineered"
   };
 
   function escapeHtml(value) {
@@ -136,6 +137,9 @@
       else if (page === "analytics") await renderAnalytics();
       else if (page === "map") await renderMap();
       else if (page === "users") await renderUsers();
+      else if (page === "pipeline") await renderPipeline();
+      else if (page === "architecture") await renderArchitecture();
+      else if (page === "compare") await renderCompare();
     } catch (error) {
       errorState(error.message);
     }
@@ -243,9 +247,15 @@
     content.innerHTML = `
       <div class="page-header"><div><h2>Planting Sites</h2><p>Locations, area information, and coordinates.</p></div><button class="button button-primary" id="add-site" type="button">+ Add site</button></div>
       ${tablePanel(["Name","Municipality","Province","Area","Location","Actions"], rows.length ? rows.map((row) => `
-        <tr><td><strong>${escapeHtml(row.name)}</strong></td><td>${escapeHtml(row.municipality || "—")}</td><td>${escapeHtml(row.province || "—")}</td><td>${row.area_hectares == null ? "—" : `${escapeHtml(row.area_hectares)} ha`}</td><td>${row.latitude == null || row.longitude == null ? "Not set" : `${escapeHtml(row.latitude)}, ${escapeHtml(row.longitude)}`}</td><td><div class="table-actions"><button type="button" data-edit="${row.id}">Edit</button><button type="button" class="delete" data-delete="${row.id}">Delete</button></div></td></tr>`).join("") : emptyRow(6,"No planting sites have been recorded."))}
+        <tr><td><strong>${escapeHtml(row.name)}</strong></td><td>${escapeHtml(row.municipality || "—")}</td><td>${escapeHtml(row.province || "—")}</td><td>${row.area_hectares == null ? "—" : `${escapeHtml(row.area_hectares)} ha`}</td><td>${row.latitude == null || row.longitude == null ? "Not set" : `${escapeHtml(row.latitude)}, ${escapeHtml(row.longitude)}`}</td><td><div class="table-actions"><button type="button" data-weather="${row.id}">Weather</button><button type="button" data-edit="${row.id}">Edit</button><button type="button" class="delete" data-delete="${row.id}">Delete</button></div></td></tr>`).join("") : emptyRow(6,"No planting sites have been recorded."))}
       </div>`;
     bindCrud(rows, "site");
+    content.querySelectorAll("[data-weather]").forEach((button) => button.addEventListener("click", async () => {
+      try {
+        const weather = await api(`/api/sites/${button.dataset.weather}/weather`);
+        toast(`${number(weather.total_rain_mm)} mm rain · ${number(weather.average_temperature_c)}°C average`);
+      } catch (error) { toast(error.message, "error"); }
+    }));
   }
 
   function bindCrud(rows, kind) {
@@ -470,6 +480,90 @@
       ${tablePanel(["Name","Username","Role","Actions"], rows.length ? rows.map((row) => `<tr><td><strong>${escapeHtml(row.name)}</strong></td><td>${escapeHtml(row.username)}</td><td><span class="badge role-${escapeHtml(row.role)}">${escapeHtml(row.role)}</span></td><td><div class="table-actions"><button type="button" data-edit="${row.id}">Edit</button><button type="button" class="delete" data-delete="${row.id}">Delete</button></div></td></tr>`).join("") : emptyRow(4,"No users have been recorded."))}
       </div>`;
     bindCrud(rows,"user");
+  }
+
+  async function renderPipeline() {
+    content.innerHTML = `
+      <div class="page-header"><div><h2>CSV Processing Pipeline</h2><p>Acquire, validate, clean, process, store, and serve monitoring data.</p></div>
+      ${user?.role === "admin" ? '<button class="button button-primary" id="run-pipeline" type="button">Run pipeline</button>' : ""}
+      </div>
+      <section class="panel">
+        <div class="panel-header"><h3>Real data flow</h3></div>
+        <pre class="mermaid">flowchart LR
+  A[Acquire: CSV + external API] --> B[Validate]
+  B -->|valid| C[Clean]
+  B -->|invalid| X[Error log]
+  C --> D[Process: survival rate]
+  D --> E[(SQLite)]
+  E --> F[REST API /api]
+  F --> G[Dashboard charts]</pre>
+      </section>
+      <section class="panel" id="pipeline-run-panel"><div class="loading-state"><div class="spinner"></div><p>Loading last pipeline run…</p></div></section>`;
+
+    const mermaid = window.mermaid;
+    if (mermaid) {
+      mermaid.initialize({startOnLoad:false, theme: document.body.classList.contains("dark") ? "dark" : "default"});
+      mermaid.run({nodes:[content.querySelector(".mermaid")]});
+    }
+    if (user?.role === "admin") {
+      document.getElementById("run-pipeline").addEventListener("click", async () => {
+        const button = document.getElementById("run-pipeline");
+        button.disabled = true;
+        button.textContent = "Running…";
+        try {
+          await api("/api/pipeline/run", {method:"POST"});
+          toast("Pipeline run completed.");
+          await renderPipeline();
+        } catch (error) {
+          toast(error.message, "error");
+          button.disabled = false;
+          button.textContent = "Run pipeline";
+        }
+      });
+    }
+    try {
+      const run = await api("/api/pipeline/runs/latest");
+      const stages = run.stages || [];
+      const rejected = run.rejected || [];
+      document.getElementById("pipeline-run-panel").innerHTML = `
+        <div class="panel-header"><h3>Last run${run.id ? ` #${run.id}` : ""}</h3><span class="badge ${run.status === "done" ? "status-good" : "status-poor"}">${escapeHtml(run.status || "none")}</span></div>
+        ${stages.length ? tablePanel(["Stage","Status","Records in","Records out","Errors","Run time"], stages.map((stage) => `<tr><td><strong>${escapeHtml(stage.stage_name)}</strong></td><td><span class="badge">${escapeHtml(stage.status)}</span></td><td>${number(stage.records_in)}</td><td>${number(stage.records_out)}</td><td>${number(stage.error_count)}</td><td>${number(stage.duration_ms)} ms</td></tr>`).join("")) : '<p class="empty-state">No pipeline runs have been recorded.</p>'}
+        <div class="panel-header"><h3>Rejected rows</h3></div>
+        ${rejected.length ? tablePanel(["Row","Reason"], rejected.map((row) => `<tr><td>${number(row.row)}</td><td>${escapeHtml(row.reason)}</td></tr>`).join("")) : '<p class="empty-state">No rejected rows recorded.</p>'}`;
+    } catch (error) {
+      document.getElementById("pipeline-run-panel").innerHTML = `<div class="alert alert-error">${escapeHtml(error.message)}</div>`;
+    }
+  }
+
+  async function renderArchitecture() {
+    content.innerHTML = `
+      <section class="panel">
+        <div class="panel-header"><h3>System architecture</h3><a href="/docs/architecture.html">Open printable architecture</a></div>
+        <iframe title="System architecture" src="/docs/architecture.html" style="width:100%;height:520px;border:1px solid var(--border);border-radius:12px"></iframe>
+      </section>`;
+  }
+
+  async function renderCompare() {
+    content.innerHTML = `
+      <div class="page-header"><div><h2>AI Slop vs. Engineered</h2><p>One deliberately naive monitoring implementation compared with the project design.</p></div></div>
+      <section class="panel">
+        <div class="compare-grid">
+          <figure><div class="placeholder-image">PLACEHOLDER: before screenshot</div><figcaption>Naive slop version</figcaption></figure>
+          <figure><div class="placeholder-image">PLACEHOLDER: after screenshot</div><figcaption>Engineered version</figcaption></figure>
+        </div>
+      </section>
+      ${tablePanel(["Area","Slop version","Engineered version"], [
+        ["Code structure","One route with mixed concerns","Blueprints, services, models, pipeline stages"],
+        ["Readability","Dense and generic","Named functions and clear modules"],
+        ["Validation","None","Required fields, ranges, dates, and counts"],
+        ["Error handling","Absent","Custom exceptions and consistent JSON errors"],
+        ["Security","Hard-coded secret","Environment secrets and hashed passwords"],
+        ["Accessibility","No labels or keyboard review","Labels, semantic HTML, keyboard controls"],
+        ["Responsiveness","Fixed layout","Responsive navigation and tables"],
+        ["Performance","Unbounded queries","Filtered SQLAlchemy queries and API cache"],
+        ["Tests","None","unittest test suite"],
+        ["Documentation","None","README, architecture, API and pipeline docs"]
+      ].map((row) => `<tr><td><strong>${escapeHtml(row[0])}</strong></td><td>${escapeHtml(row[1])}</td><td>${escapeHtml(row[2])}</td></tr>`).join(""))}`;
   }
 
   render();

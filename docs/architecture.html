@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CS-26 System Architecture</title>
+<style>
+:root{--bg:#f4f7f5;--panel:#fff;--text:#17382a;--border:#cddbd3;--live:#176b45;--inactive:#64748b;--sim:#d97706;--planned:#7c3aed}
+@media(prefers-color-scheme:dark){:root{--bg:#101914;--panel:#17251e;--text:#edf6f1;--border:#355244}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Segoe UI,Arial,sans-serif}main{max-width:1000px;margin:auto;padding:24px}.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0}.legend{display:flex;flex-wrap:wrap;gap:8px}.badge{padding:5px 9px;border-radius:999px;font-size:.8rem;color:#fff}.live{background:var(--live)}.inactive{background:var(--inactive)}.simulated{background:var(--sim)}.planned{background:var(--planned)}
+.layer{border:1px solid var(--border);border-radius:10px;padding:12px;margin:8px 0;background:var(--panel)}.connector{text-align:center;color:#64748b;font-size:.82rem}.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.flow div{border:1px solid var(--border);border-radius:8px;padding:10px}.flow ol{margin:0;padding-left:18px}@media(max-width:650px){.flow{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<header><h1>CS-26 Tree Planting Program Monitoring and Survival Rate Report</h1><p>Flask-based monitoring system for Pangasinan planting records, survival calculations, reports, CSV processing, and external weather/species information.</p></header>
+<section class="panel"><h2>Status legend</h2><div class="legend"><span class="badge live">Live</span><span class="badge inactive">Inactive</span><span class="badge simulated">Simulated</span><span class="badge planned">Planned</span></div></section>
+<section class="panel"><h2>Architecture layers</h2>
+<div class="layer"><strong>Users</strong><br>Admin and member roles</div><div class="connector">↓ HTTPS / Hosting & delivery <span class="badge live">Live</span></div>
+<div class="layer"><strong>Hosting & delivery</strong><br>Local server / Gunicorn / Render or PythonAnywhere / GitHub</div><div class="connector">↓ browser navigation <span class="badge live">Live</span></div>
+<div class="layer"><strong>Frontend</strong><br>Flask templates, JavaScript, CSS, Leaflet, Mermaid</div><div class="connector">↓ REST / JSON <span class="badge live">Live</span></div>
+<div class="layer"><strong>Backend</strong><br>Flask app factory, blueprints, JWT, services, processing pipeline</div><div class="connector">↓ SQLAlchemy <span class="badge live">Live</span></div>
+<div class="layer"><strong>Data</strong><br>Users, planting sites, species, activities, seedlings, monitoring records, pipeline runs</div><div class="connector">↓ HTTP requests <span class="badge live">Live</span></div>
+<div class="layer"><strong>External APIs</strong><br>Open-Meteo (Live), GBIF (Live)</div>
+</section>
+<section class="panel"><h2>Build and deployment pipeline</h2><div class="flow"><div>Local code + unittest</div><div>GitHub repository <span class="badge live">Live</span></div><div>Platform + gunicorn <span class="badge planned">Planned</span></div></div></section>
+<section class="panel"><h2>Processing pipeline</h2><div class="flow"><div>Acquire CSV</div><div>Validate → Clean</div><div>Process → Store → Serve</div></div></section>
+<section class="panel"><h2>Runtime flows</h2><ol><li><strong>Recording a monitoring survey and computing survival rate:</strong> member/admin submits counts, validation checks totals, Flask stores SQLite record, report recalculates alive ÷ planted × 100.</li><li><strong>Running the pipeline from a CSV upload:</strong> admin uploads or selects sample CSV, six stages run in order, stage logs and rejected rows are saved and returned by the API.</li></ol></section>
+<section class="panel"><h2>Color legend and status</h2><p>Live components exist and execute. Inactive means disabled for the current environment. Simulated means sample or placeholder behavior. Planned means deployment configuration not yet verified. <strong>Not built yet:</strong> real paid hosting URL and production database provider.</p></section>
+</main></body></html>

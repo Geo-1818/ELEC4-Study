@@ -1,4 +1,8 @@
 def calculate_survival_rate(alive_count: int, total_planted: int) -> float:
+    if alive_count < 0:
+        raise ValueError("alive_count must be non-negative")
+    if total_planted < 0:
+        raise ValueError("total_planted must be non-negative")
     if total_planted <= 0:
         return 0.0
     return round((alive_count / total_planted) * 100, 2)

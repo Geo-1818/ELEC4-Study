@@ -1,0 +1,30 @@
+test_crud_404_403_and_conflict (test_api.APITestCase.test_crud_404_403_and_conflict) ... ok
+test_login_health_and_error_format (test_api.APITestCase.test_login_health_and_error_format) ... ok
+test_monitoring_validation_and_creation (test_api.APITestCase.test_monitoring_validation_and_creation) ... ok
+test_frontend_routes_render (test_frontend.FrontendTestCase.test_frontend_routes_render) ... ok
+test_static_assets_are_available (test_frontend.FrontendTestCase.test_static_assets_are_available) ... C:\Users\Admin\Desktop\ELEC CASE STUDIES\ELEC4-Study\tests\test_frontend.py:34: ResourceWarning: unclosed file <_io.BufferedReader name='C:\\Users\\Admin\\Desktop\\ELEC CASE STUDIES\\ELEC4-Study\\app\\static/css/app.css'>
+  self.assertEqual(self.client.get("/static/css/app.css").status_code, 200)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+C:\Users\Admin\Desktop\ELEC CASE STUDIES\ELEC4-Study\tests\test_frontend.py:35: ResourceWarning: unclosed file <_io.BufferedReader name='C:\\Users\\Admin\\Desktop\\ELEC CASE STUDIES\\ELEC4-Study\\app\\static/js/app.js'>
+  self.assertEqual(self.client.get("/static/js/app.js").status_code, 200)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+C:\Users\Admin\Desktop\ELEC CASE STUDIES\ELEC4-Study\tests\test_frontend.py:36: ResourceWarning: unclosed file <_io.BufferedReader name='C:\\Users\\Admin\\Desktop\\ELEC CASE STUDIES\\ELEC4-Study\\app\\static/js/app.js'>
+  self.assertIn(b"pipeline", self.client.get("/static/js/app.js").data)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_clean_and_process (test_pipeline.PipelineTestCase.test_clean_and_process) ... ok
+test_custom_exceptions (test_pipeline.PipelineTestCase.test_custom_exceptions) ... ok
+test_stage_result_and_polymorphism (test_pipeline.PipelineTestCase.test_stage_result_and_polymorphism) ... ok
+test_validate_positive_negative_boundary (test_pipeline.PipelineTestCase.test_validate_positive_negative_boundary) ... ok
+test_seed_counts_and_known_accounts (test_seed.SeedTestCase.test_seed_counts_and_known_accounts) ... ok
+test_external_api_failure (test_services.ServiceTestCase.test_external_api_failure) ... ok
+test_external_api_success (test_services.ServiceTestCase.test_external_api_success) ... ok
+test_monitoring_validation_boundaries (test_services.ServiceTestCase.test_monitoring_validation_boundaries) ... ok
+test_survival_calculation (test_services.ServiceTestCase.test_survival_calculation) ... ok
+test_validation_helpers (test_services.ServiceTestCase.test_validation_helpers) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 60.985s
+
+OK
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x000001289A88D030>

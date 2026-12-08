@@ -1,0 +1,28 @@
+record_id,planted,alive,dead,missing,monitoring_date,species,site,municipality,province,latitude,longitude,survival_rate,status
+MON-001,100,92,6,2,2026-09-15,Narra,Lingayen Coastal Forest,Lingayen,Pangasinan,16.0218,120.2319,92.0,Excellent
+MON-002,80,74,4,2,2026-09-15,Mangrove,Alaminos Mangrove Site,Alaminos,Pangasinan,16.156,119.9814,92.5,Excellent
+MON-003,120,108,8,4,2026-09-20,Molave,San Carlos Watershed,San Carlos,Pangasinan,15.9281,120.3477,90.0,Excellent
+MON-004,90,81,6,3,2026-09-20,Mahogany,Dagupan Green Belt,Dagupan,Pangasinan,16.0439,120.3333,90.0,Excellent
+MON-005,110,95,10,5,2026-10-01,Bakawan,Urdaneta Agroforest,Urdaneta,Pangasinan,15.9768,120.5719,86.36,Excellent
+MON-006,75,70,3,2,2026-10-02,Narra,Lingayen Coastal Forest,Lingayen,Pangasinan,16.0218,120.2319,93.33,Excellent
+MON-007,95,88,5,2,2026-10-03,Mangrove,Alaminos Mangrove Site,Alaminos,Pangasinan,16.156,119.9814,92.63,Excellent
+MON-008,130,115,10,5,2026-10-05,Molave,San Carlos Watershed,San Carlos,Pangasinan,15.9281,120.3477,88.46,Excellent
+MON-009,60,48,8,4,2026-10-07,Mahogany,Dagupan Green Belt,Dagupan,Pangasinan,16.0439,120.3333,80.0,Good
+MON-010,100,88,7,5,2026-10-10,Bakawan,Urdaneta Agroforest,Urdaneta,Pangasinan,15.9768,120.5719,88.0,Excellent
+MON-011,85,77,5,3,2026-10-12,Narra,Lingayen Coastal Forest,Lingayen,Pangasinan,16.0218,120.2319,90.59,Excellent
+MON-012,105,90,10,5,2026-10-14,Mangrove,Alaminos Mangrove Site,Alaminos,Pangasinan,16.156,119.9814,85.71,Excellent
+MON-013,140,130,7,3,2026-10-15,Molave,San Carlos Watershed,San Carlos,Pangasinan,15.9281,120.3477,92.86,Excellent
+MON-014,70,62,5,3,2026-10-16,Mahogany,Dagupan Green Belt,Dagupan,Pangasinan,16.0439,120.3333,88.57,Excellent
+MON-015,125,110,10,5,2026-10-18,Bakawan,Urdaneta Agroforest,Urdaneta,Pangasinan,15.9768,120.5719,88.0,Excellent
+MON-016,80,72,5,3,2026-10-20,Narra,Lingayen Coastal Forest,Lingayen,Pangasinan,16.0218,120.2319,90.0,Excellent
+MON-017,115,103,8,4,2026-10-22,Mangrove,Alaminos Mangrove Site,Alaminos,Pangasinan,16.156,119.9814,89.57,Excellent
+MON-018,150,125,15,10,2026-10-25,Molave,San Carlos Watershed,San Carlos,Pangasinan,15.9281,120.3477,83.33,Good
+MON-019,95,80,9,6,2026-10-27,Mahogany,Dagupan Green Belt,Dagupan,Pangasinan,16.0439,120.3333,84.21,Good
+MON-020,135,120,10,5,2026-10-30,Bakawan,Urdaneta Agroforest,Urdaneta,Pangasinan,15.9768,120.5719,88.89,Excellent
+MON-021,100,92,6,2,2026-11-02,Narra,Lingayen Coastal Forest,Lingayen,Pangasinan,16.0218,120.2319,92.0,Excellent
+MON-022,90,75,10,5,2026-11-04,Mangrove,Alaminos Mangrove Site,Alaminos,Pangasinan,16.156,119.9814,83.33,Good
+MON-023,120,90,20,10,2026-11-06,Molave,San Carlos Watershed,San Carlos,Pangasinan,15.9281,120.3477,75.0,Good
+MON-024,88,70,10,8,2026-11-08,Mahogany,Dagupan Green Belt,Dagupan,Pangasinan,16.0439,120.3333,79.55,Good
+MON-025,105,100,5,0,2026-11-10,Bakawan,Urdaneta Agroforest,Urdaneta,Pangasinan,15.9768,120.5719,95.24,Excellent
+MON-026,100,80,15,5,2026-11-12,Narra,Lingayen Coastal Forest,Lingayen,Pangasinan,16.0218,120.2319,80.0,Good
+MON-028,75,60,10,5,2026-11-20,Bakawan,Urdaneta Agroforest,Urdaneta,Pangasinan,15.9768,120.5719,80.0,Good

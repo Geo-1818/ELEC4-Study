@@ -1,6 +1,7 @@
 import os
+from pathlib import Path
 
-from flask import Flask, render_template
+from flask import Flask, render_template, send_from_directory
 from werkzeug.exceptions import HTTPException
 
 from app.extensions import db, jwt
@@ -23,6 +24,10 @@ def create_app(config_object=None):
     app.register_blueprint(users_bp)
     app.register_blueprint(crud_bp)
     app.register_blueprint(reports_bp)
+    from app.routes.pipeline import pipeline_bp
+    from app.routes.external import external_bp
+    app.register_blueprint(pipeline_bp)
+    app.register_blueprint(external_bp)
 
     @app.get("/")
     @app.get("/dashboard")
@@ -34,12 +39,19 @@ def create_app(config_object=None):
     @app.get("/analytics")
     @app.get("/map")
     @app.get("/users")
+    @app.get("/pipeline")
+    @app.get("/architecture")
+    @app.get("/compare")
     def application():
         return render_template("app.html")
 
     @app.get("/login")
     def login_page():
         return render_template("login.html")
+
+    @app.get("/docs/architecture.html")
+    def architecture_document():
+        return send_from_directory(str(Path(app.root_path).parent), "docs/architecture.html")
 
     @app.errorhandler(404)
     def not_found(exc):
@@ -53,14 +65,12 @@ def create_app(config_object=None):
     def health():
         return {"status": "ok"}
 
-    @app.get("/")
-    def index():
-        return {
-            "status": "ok",
-            "message": "ELEC4-Study API is running",
-            "api": "/api",
-            "health": "/api/health",
-        }
+    if os.getenv("AUTO_SEED", "false").lower() == "true":
+        with app.app_context():
+            db.create_all()
+            from scripts.seed import seed_database
+            if not __import__("app.models", fromlist=["User"]).User.query.first():
+                seed_database(app=app)
 
     @app.cli.command("init-db")
     def init_db_command():

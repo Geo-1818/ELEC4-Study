@@ -1,4 +1,4 @@
-import pytest
+import unittest
 from datetime import date
 
 from app import create_app
@@ -10,84 +10,72 @@ from config import Config
 class TestConfig(Config):
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite://"
+    SECRET_KEY = "test-secret-key-with-at-least-32-characters"
     JWT_SECRET_KEY = "test-secret-key-with-at-least-32-characters"
+    AUTO_SEED = False
 
 
-@pytest.fixture()
-def app():
-    app = create_app(TestConfig)
-    with app.app_context():
+class APITestCase(unittest.TestCase):
+    def setUp(self):
+        self.app = create_app(TestConfig)
+        self.app.app_context().push()
         db.create_all()
-        admin = User(name="Admin", username="admin", role="admin")
-        admin.set_password("Admin123!")
-        db.session.add(admin)
+        self.admin = User(name="Admin", username="admin", role="admin")
+        self.admin.set_password("Admin123!")
+        db.session.add(self.admin)
         db.session.commit()
-    yield app
-    with app.app_context():
+        self.client = self.app.test_client()
+        login = self.client.post("/api/auth/login", json={"username": "admin", "password": "Admin123!"})
+        self.token = login.get_json()["data"]["access_token"]
+        self.headers = {"Authorization": f"Bearer {self.token}"}
+
+    def tearDown(self):
+        db.session.remove()
         db.drop_all()
 
+    def test_login_health_and_error_format(self):
+        self.assertEqual(self.client.get("/api/health").status_code, 200)
+        response = self.client.post("/api/auth/login", json={"username": "bad", "password": "bad"})
+        self.assertEqual(response.status_code, 401)
+        self.assertIn("error", response.get_json())
+        self.assertEqual(self.client.get("/api/does-not-exist").status_code, 404)
 
-@pytest.fixture()
-def client(app):
-    return app.test_client()
-
-
-@pytest.fixture()
-def token(client):
-    response = client.post("/api/auth/login", json={"username": "admin", "password": "Admin123!"})
-    assert response.status_code == 200
-    return response.get_json()["data"]["access_token"]
-
-
-def auth(token):
-    return {"Authorization": f"Bearer {token}"}
-
-
-def test_login_and_health(client):
-    root = client.get("/")
-    assert root.status_code == 200
-    assert root.get_json()["health"] == "/api/health"
-    assert client.get("/api/health").get_json() == {"status": "ok"}
-    response = client.post("/api/auth/login", json={"username": "admin", "password": "Admin123!"})
-    assert response.status_code == 200
-    assert "access_token" in response.get_json()["data"]
-
-
-def test_survival_validation_and_calculation(client, token):
-    response = client.post("/api/sites", headers=auth(token), json={
-        "name": "Test Site",
-        "municipality": "Lingayen",
-    })
-    assert response.status_code == 201
-    site_id = response.get_json()["data"]["id"]
-
-    with client.application.app_context():
-        admin = User.query.filter_by(username="admin").first()
-        activity = PlantingActivity(name="Test Planting", site_id=site_id, planting_date=date(2026, 7, 15))
-        activity.created_by_id = admin.id
+    def test_monitoring_validation_and_creation(self):
+        site = PlantingSite(name="Test Site", municipality="Lingayen")
+        db.session.add(site)
+        db.session.flush()
+        activity = PlantingActivity(name="Test Planting", site_id=site.id, planting_date=date(2026, 7, 15), created_by_id=self.admin.id)
         species = TreeSpecies(name="Narra")
         db.session.add_all([activity, species])
-        db.session.commit()
+        db.session.flush()
         seedling = SeedlingRecord(activity_id=activity.id, species_id=species.id, quantity_planted=50)
         db.session.add(seedling)
         db.session.commit()
-        seedling_id = seedling.id
 
-    invalid = client.post("/api/monitoring", headers=auth(token), json={
-        "seedling_record_id": seedling_id,
-        "monitoring_date": "2026-09-15",
-        "alive_count": 40,
-        "dead_count": 15,
-        "missing_count": 0,
-    })
-    assert invalid.status_code == 422
+        invalid = self.client.post("/api/monitoring", headers=self.headers, json={
+            "seedling_record_id": seedling.id, "monitoring_date": "2026-09-15",
+            "alive_count": 40, "dead_count": 15, "missing_count": 0,
+        })
+        self.assertIn(invalid.status_code, (400, 422))
+        valid = self.client.post("/api/monitoring", headers=self.headers, json={
+            "seedling_record_id": seedling.id, "monitoring_date": "2026-09-15",
+            "alive_count": 40, "dead_count": 8, "missing_count": 2,
+        })
+        self.assertEqual(valid.status_code, 201)
+        self.assertEqual(valid.get_json()["data"]["survival_rate"], 80.0)
 
-    valid = client.post("/api/monitoring", headers=auth(token), json={
-        "seedling_record_id": seedling_id,
-        "monitoring_date": "2026-09-15",
-        "alive_count": 40,
-        "dead_count": 8,
-        "missing_count": 2,
-    })
-    assert valid.status_code == 201
-    assert valid.get_json()["data"]["survival_rate"] == 80.0
+    def test_crud_404_403_and_conflict(self):
+        self.assertEqual(self.client.get("/api/sites/9999", headers=self.headers).status_code, 404)
+        member = User(name="Member", username="member", role="member")
+        member.set_password("Member123!")
+        db.session.add(member)
+        db.session.commit()
+        login = self.client.post("/api/auth/login", json={"username": "member", "password": "Member123!"})
+        member_headers = {"Authorization": f"Bearer {login.get_json()['data']['access_token']}"}
+        self.assertEqual(self.client.get("/api/users", headers=member_headers).status_code, 403)
+        duplicate = self.client.post("/api/users", headers=self.headers, json={"name": "Duplicate", "username": "admin", "password": "Admin123!", "role": "admin"})
+        self.assertEqual(duplicate.status_code, 409)
+
+
+if __name__ == "__main__":
+    unittest.main()

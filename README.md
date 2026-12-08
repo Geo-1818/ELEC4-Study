@@ -1,48 +1,158 @@
 # CS-26: Tree Planting Program Monitoring and Survival Rate Report
 
-This repository contains the shared Flask application for Group 10. Ian Sangalang owns the backend scope described in `docs/IAN_MODULE_DOCUMENTATION.md`.
+**One-line description:** A Flask dashboard for monitoring planted seedlings, survival rates, weather, and CSV pipeline reports.
 
-## Backend setup
+**Live URL:** TODO - add deployed public URL
 
-1. Create a virtual environment:
-   ```powershell
-   py -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   pip install -r requirements.txt
-   ```
-2. Copy `.env.example` to `.env` and change the secrets.
-3. Initialize and seed the SQLite database:
-   ```powershell
-   flask --app run.py init-db
-   python seed.py
-   ```
-4. Run the API:
-   ```powershell
-   python run.py
-   ```
+## 2. Problem, objectives, users
 
-The API is available at `http://127.0.0.1:5050/api`. Set `PORT` to override the local development port.
+The project replaces scattered planting records with one searchable system. Objectives are to record sites, activities, seedlings, and monitoring surveys; calculate survival rates; generate reports; and run a reproducible CSV pipeline. Primary users are administrators and members.
 
-## Development accounts
+## 3. Features with screenshots
 
-- Administrator: `admin` / `Admin123!`
-- Member: `member` / `Member123!`
+- Dashboard, planting site, activity, species, seedling, and monitoring CRUD
+- Leaflet site map and analytics reports
+- Admin user management
+- CSV processing pipeline with stage logs and rejected-row report
+- Open-Meteo weather and GBIF species lookup
+- System architecture and AI-slop comparison pages
 
-Development credentials are only for local demo data. Set `SEED_ADMIN_PASSWORD` and `SEED_MEMBER_PASSWORD` to change them before seeding.
+Screenshots: TODO - add dashboard, pipeline, and analytics images
 
-## Tests
+## 4. Tech stack
 
-```powershell
-python -m pytest tests -q
+- Python 3.13+
+- Flask 3, Flask-SQLAlchemy, Flask-JWT-Extended
+- SQLite
+- `requests`, `python-dotenv`, `gunicorn`
+- HTML, CSS, JavaScript, Leaflet, Mermaid
+- `unittest`
+- GitHub and Gunicorn-compatible hosting
+
+## 5. System architecture
+
+See [system architecture](docs/architecture.html). The browser uses Flask templates and JavaScript, calls REST blueprints, stores records in SQLite, and optionally calls Open-Meteo and GBIF.
+
+```mermaid
+flowchart LR
+  U[Users] --> F[Frontend]
+  F --> B[Flask Backend]
+  B --> D[(SQLite)]
+  B --> P[Pipeline]
+  B --> E[Open-Meteo / GBIF]
 ```
 
-## API documentation
+## 6. Pipeline
 
-See `docs/IAN_MODULE_DOCUMENTATION.md` for endpoint names, JSON formats, authentication, and the survival calculation.
+See [pipeline documentation](docs/pipeline.md).
 
-## Frontend
+```mermaid
+flowchart LR
+  A[Acquire: CSV + external API] --> B[Validate]
+  B -->|valid| C[Clean]
+  B -->|invalid| X[Error log]
+  C --> D[Process: survival rate]
+  D --> E[(SQLite)]
+  E --> F[REST API /api]
+  F --> G[Dashboard charts]
+```
 
-- Start the Flask application with `python run.py`.
-- Open `http://127.0.0.1:5050/login`.
-- Use the development administrator or member account listed above.
-- Frontend ownership and page documentation are recorded in `docs/HEART_MODULE_DOCUMENTATION.md`.
+Stages: Acquire (CSV), Validate (required/ranges/dates), Clean (trim/normalize/deduplicate), Process (rates/classifications/rollups), Store (JSON/CSV/database logs), Serve (API availability).
+
+## 7. Course topics map
+
+See [COURSE_TOPICS_MAP.md](COURSE_TOPICS_MAP.md) for file and function examples.
+
+## 8. RESTful API endpoint table
+
+| Method | Path | Description | Request body | Sample response | Role |
+|---|---|---|---|---|---|
+| POST | `/api/auth/login` | Authenticate | `{username,password}` | `{data:{access_token,user}}` | Public |
+| GET | `/api/health` | Health check | None | `{status:"ok"}` | Public |
+| CRUD | `/api/sites`, `/api/activities`, `/api/species`, `/api/seedlings`, `/api/monitoring` | Manage core records | JSON fields | `{data:{...}}` | Authenticated |
+| GET | `/api/reports/dashboard` | Aggregate dashboard report | None | `{data:{...}}` | Authenticated |
+| POST | `/api/pipeline/run` | Run pipeline or upload CSV | multipart `file` | `{data:{run_id,status,summary}}` | Admin |
+| GET | `/api/pipeline/runs`, `/api/pipeline/runs/latest` | Pipeline history/latest result | None | `{data:{stages,rejected}}` | Authenticated |
+| GET | `/api/sites/<id>/weather` | Historical weather | Query `start,end` | `{data:{total_rain_mm,...}}` | Authenticated |
+| GET | `/api/species/lookup?name=Narra` | Species scientific-name lookup | Query `name` | `{data:{name,match}}` | Authenticated |
+| CRUD | `/api/users` | Manage accounts | JSON fields | `{data:{...}}` | Admin |
+
+## 9. External APIs table
+
+| API | Link | Purpose | Key |
+|---|---|---|---|
+| Open-Meteo | https://open-meteo.com/ | Historical rainfall and temperature | No |
+| GBIF Species Match | https://api.gbif.org/v1/species/match | Match common names to scientific names | No |
+
+## 10. Installation and run
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pip list
+python -m unittest discover -s tests -v
+python -m pipeline.run
+flask --app run.py run
+```
+
+## 11. Environment variables
+
+| Variable | Purpose |
+|---|---|
+| `SECRET_KEY` | Flask secret; required in production |
+| `JWT_SECRET_KEY` | JWT signing secret; required in production |
+| `FLASK_ENV` | Set `production` on hosted deployments |
+| `DATABASE_URL` | Optional SQLAlchemy database URL |
+| `PORT` | Local server port |
+| `AUTO_SEED` | Set `true` to seed an empty users table at startup |
+| `SEED_ADMIN_PASSWORD` | Development admin seed password |
+| `SEED_MEMBER_PASSWORD` | Development member seed password |
+
+No secrets are committed. Copy `.env.example` to `.env`.
+
+## 12. Database and sample data
+
+SQLite tables include users, planting sites, tree species, planting activities, seedling records, monitoring records, pipeline runs, and pipeline stage logs.
+
+```powershell
+python -m scripts.seed
+```
+
+- 20 seed users per role
+- 20 planting sites
+- 20 tree species
+- 20 planting activities
+- 20 seedling records
+- 20 monitoring records
+- Test accounts: `admin` / `Admin123!`, `member` / `Member123!`
+
+## 13. Testing
+
+The suite uses `unittest.TestCase`, in-memory SQLite, Flask test clients, mocks for external APIs, pipeline stages, validation, seed counts, and frontend routes.
+
+```powershell
+python -m unittest discover -s tests -v 2> docs/test-results.txt
+```
+
+Current result is recorded in [docs/test-results.txt](docs/test-results.txt).
+
+## 14. Deployment
+
+Use `Procfile` with `gunicorn run:app`. Set all production secrets, `FLASK_ENV=production`, `AUTO_SEED=true`, and a persistent database URL if available. SQLite on free ephemeral hosts can be reset; use persistent storage or a managed database for production. Free-tier limits can include sleep, storage loss, and external API quota limits.
+
+## 15. AI slop vs. engineered comparison
+
+The deliberately naive monitoring example is isolated in [ai_slop/monitoring_naive.py](ai_slop/monitoring_naive.py). It is never registered or deployed. `/compare` shows placeholders and a comparison table.
+
+## 16. AI usage disclosure
+
+AI tools assisted with implementation and test drafting. All project behavior was reviewed and should be explained by team members. External API requests do not send API keys because the selected services do not require one.
+
+## 17. Contributors table
+
+| Name | GitHub username | Role |
+|---|---|---|
+| TODO - member name | TODO - GitHub username | Backend |
+| TODO - member name | TODO - GitHub username | Frontend |
+| TODO - member name | TODO - GitHub username | Documentation |

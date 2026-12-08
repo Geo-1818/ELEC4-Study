@@ -107,6 +107,12 @@ tr:last-child td { border-bottom:0; }
 .table-actions button { border:0;background:transparent;color:var(--green-700);font-weight:800;font-size:.78rem;padding:5px; }
 .table-actions .delete { color:var(--red); }
 .empty-state { text-align:center;padding:56px 20px!important;color:var(--muted); }
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.compare-grid figure{margin:0}.compare-grid figcaption{text-align:center;padding:8px;font-weight:700}
+.placeholder-image{min-height:220px;border:1px solid var(--border);border-radius:12px;display:grid;place-items:center;background:var(--panel);color:var(--muted)}
+.status-good{background:#dff3e7;color:#176b45}.status-poor{background:#fde4e4;color:#9b2c2c}
+.mermaid{overflow:auto;white-space:pre-wrap}
+@media(max-width:700px){.compare-grid{grid-template-columns:1fr}}
 .badge { display:inline-flex;align-items:center;border-radius:999px;padding:4px 8px;font-size:.72rem;font-weight:800;background:var(--green-100);color:var(--green-800); }
 .badge.role-admin { background:#efeafa;color:#6950a1; }
 .badge.status-high { background:#e7f4ec;color:#277153; }

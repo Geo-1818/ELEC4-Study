@@ -176,3 +176,31 @@ class MonitoringRecord(TimestampMixin, db.Model):
             "survival_rate": self.survival_rate(),
             "notes": self.notes,
         }
+
+
+class PipelineRun(TimestampMixin, db.Model):
+    __tablename__ = "pipeline_runs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    started_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    completed_at = db.Column(db.DateTime)
+    status = db.Column(db.String(20), nullable=False, default="running")
+    source = db.Column(db.String(255), nullable=False, default="sample")
+    rejected_count = db.Column(db.Integer, nullable=False, default=0)
+    rejected_json = db.Column(db.Text)
+    stage_logs = db.relationship("PipelineStageLog", back_populates="run", cascade="all, delete")
+
+
+class PipelineStageLog(db.Model):
+    __tablename__ = "pipeline_stage_logs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    run_id = db.Column(db.Integer, db.ForeignKey("pipeline_runs.id"), nullable=False, index=True)
+    stage_name = db.Column(db.String(80), nullable=False)
+    status = db.Column(db.String(20), nullable=False)
+    records_in = db.Column(db.Integer, nullable=False, default=0)
+    records_out = db.Column(db.Integer, nullable=False, default=0)
+    error_count = db.Column(db.Integer, nullable=False, default=0)
+    duration_ms = db.Column(db.Integer, nullable=False, default=0)
+
+    run = db.relationship("PipelineRun", back_populates="stage_logs")
