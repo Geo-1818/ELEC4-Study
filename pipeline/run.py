@@ -37,8 +37,6 @@ def run_pipeline(csv_path=None, app=None):
                 result = stage.run(records)
                 if result.records:
                     records = result.records
-            if stage.name == "Store":
-                result = stage.run(records)
             summary.append({
                 "stage": stage.name,
                 "status": getattr(locals().get("result"), "status", "done"),

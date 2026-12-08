@@ -15,6 +15,8 @@ class StoreStage(PipelineStage):
 
     def run(self, records):
         self._start_timer()
+        if records is None:
+            return StageResult(0, 0, [{"row": 0, "reason": "No processed records"}], "failed", self._stop_timer(), [])
         os.makedirs("data/processed", exist_ok=True)
         os.makedirs("logs", exist_ok=True)
         processed_json = "data/processed/monitoring.json"

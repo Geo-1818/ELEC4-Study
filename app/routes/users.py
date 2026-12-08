@@ -113,4 +113,4 @@ def delete_user(user_id):
         return error("You cannot delete the currently logged-in user", 409)
     db.session.delete(user)
     db.session.commit()
-    return success(message="User deleted")
+    return "", 204

@@ -1,5 +1,4 @@
 import os
-import random
 from datetime import date, timedelta
 
 from app import create_app
@@ -49,10 +48,15 @@ def seed_database(reset=False, app=None):
 
         admin = User.query.filter_by(username="admin").first()
         if PlantingSite.query.count() < 20:
-            for i in range(20):
+            i = 0
+            while PlantingSite.query.count() < 20:
                 base = SITES[i % len(SITES)]
+                name = f"{base[1]} Community Forest {i + 1}"
+                if PlantingSite.query.filter_by(name=name).first():
+                    i += 1
+                    continue
                 site = PlantingSite(
-                    name=f"{base[1]} Community Forest {i + 1}",
+                    name=name,
                     municipality=base[1],
                     province="Pangasinan",
                     latitude=base[2] + (i % 5) * 0.002,
@@ -60,55 +64,110 @@ def seed_database(reset=False, app=None):
                     area_hectares=round(1.5 + i * 0.35, 2),
                 )
                 db.session.add(site)
+                db.session.flush()
+                i += 1
         db.session.flush()
 
         if TreeSpecies.query.count() < 20:
-            for i in range(20):
+            i = 0
+            while TreeSpecies.query.count() < 20:
                 common, scientific = SPECIES[i % len(SPECIES)]
-                db.session.add(TreeSpecies(name=f"{common} {i + 1}", scientific_name=scientific))
+                name = f"{common} {i + 1}"
+                if not TreeSpecies.query.filter_by(name=name).first():
+                    db.session.add(TreeSpecies(name=name, scientific_name=scientific))
+                    db.session.flush()
+                i += 1
         db.session.flush()
 
         sites = PlantingSite.query.limit(20).all()
         species = TreeSpecies.query.limit(20).all()
         if PlantingActivity.query.count() < 20:
-            for i in range(20):
-                db.session.add(PlantingActivity(
-                    name=f"Community Planting Activity {i + 1}",
-                    site_id=sites[i % len(sites)].id,
-                    planting_date=date(2025, 1, 1) + timedelta(days=i * 12),
-                    created_by_id=admin.id,
-                    notes="Made-up demonstration planting record.",
-                ))
+            i = 0
+            while PlantingActivity.query.count() < 20:
+                name = f"Community Planting Activity {i + 1}"
+                if not PlantingActivity.query.filter_by(name=name).first():
+                    db.session.add(PlantingActivity(
+                        name=name,
+                        site_id=sites[i % len(sites)].id,
+                        planting_date=date(2025, 1, 1) + timedelta(days=i * 12),
+                        created_by_id=admin.id,
+                        notes="Made-up demonstration planting record.",
+                    ))
+                    db.session.flush()
+                i += 1
         db.session.flush()
 
         activities = PlantingActivity.query.limit(20).all()
         if SeedlingRecord.query.count() < 20:
-            for i in range(20):
-                db.session.add(SeedlingRecord(
-                    activity_id=activities[i % len(activities)].id,
-                    species_id=species[i % len(species)].id,
-                    quantity_planted=80 + i * 7,
-                ))
+            i = 0
+            while SeedlingRecord.query.count() < 20:
+                activity = activities[i % len(activities)]
+                species_item = species[i % len(species)]
+                existing = SeedlingRecord.query.filter_by(
+                    activity_id=activity.id,
+                    species_id=species_item.id,
+                ).first()
+                if not existing:
+                    db.session.add(SeedlingRecord(
+                        activity_id=activity.id,
+                        species_id=species_item.id,
+                        quantity_planted=80 + i * 7,
+                    ))
+                    db.session.flush()
+                i += 1
         db.session.flush()
 
         seedlings = SeedlingRecord.query.limit(20).all()
         if MonitoringRecord.query.count() < 20:
-            for i, seedling in enumerate(seedlings):
+            i = 0
+            while MonitoringRecord.query.count() < 20:
+                seedling = seedlings[i % len(seedlings)]
                 planted = seedling.quantity_planted
                 alive = max(0, planted - (i % 8) * 2)
                 dead = min((i % 5), planted - alive)
                 missing = planted - alive - dead
-                db.session.add(MonitoringRecord(
+                monitoring_date = date(2026, 1, 1) + timedelta(days=i * 15)
+                existing = MonitoringRecord.query.filter_by(
                     seedling_record_id=seedling.id,
-                    monitoring_date=date(2026, 1, 1) + timedelta(days=i * 15),
-                    alive_count=alive,
-                    dead_count=dead,
-                    missing_count=missing,
-                    notes="Made-up monitoring record.",
-                ))
+                    monitoring_date=monitoring_date,
+                ).first()
+                if not existing:
+                    db.session.add(MonitoringRecord(
+                        seedling_record_id=seedling.id,
+                        monitoring_date=monitoring_date,
+                        alive_count=alive,
+                        dead_count=dead,
+                        missing_count=missing,
+                        notes="Made-up monitoring record.",
+                    ))
+                    db.session.flush()
+                i += 1
         db.session.commit()
-        print("Seed complete: 20 admins, 20 members, 20+ core records.")
+        print_verification(app)
+        print("Seed complete: at least 20 users per role and 20+ core records.")
+
+
+def print_verification(app):
+    with app.app_context():
+        tables = (
+            ("users - admin", User.query.filter_by(role="admin").count()),
+            ("users - member", User.query.filter_by(role="member").count()),
+            ("planting_sites", PlantingSite.query.count()),
+            ("tree_species", TreeSpecies.query.count()),
+            ("planting_activities", PlantingActivity.query.count()),
+            ("seedling_records", SeedlingRecord.query.count()),
+            ("monitoring_records", MonitoringRecord.query.count()),
+            ("pipeline_runs", __import__("app.models", fromlist=["PipelineRun"]).PipelineRun.query.count()),
+        )
+        print("Table record counts:")
+        for name, count in tables:
+            print(f"- {name}: {count}")
 
 
 if __name__ == "__main__":
-    seed_database(reset="--reset" in __import__("sys").argv)
+    import sys
+    if "--verify" in sys.argv:
+        app = create_app()
+        print_verification(app)
+    else:
+        seed_database(reset="--reset" in sys.argv)

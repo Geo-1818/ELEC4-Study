@@ -23,10 +23,22 @@ from app.utils.validation import (
 crud_bp = Blueprint("crud", __name__, url_prefix="/api")
 
 
+def paginated(query):
+    try:
+        page = max(int(request.args.get("page", "1")), 1)
+        per_page = min(max(int(request.args.get("per_page", "50")), 1), 100)
+    except ValueError:
+        raise ValueError("page and per_page must be integers")
+    return query.limit(per_page).offset((page - 1) * per_page).all()
+
+
 @crud_bp.get("/sites")
 @jwt_required()
 def list_sites():
-    sites = PlantingSite.query.order_by(PlantingSite.name).all()
+    try:
+        sites = paginated(PlantingSite.query.order_by(PlantingSite.name))
+    except ValueError as exc:
+        return error(str(exc), 400)
     return success([site.to_dict() for site in sites])
 
 
@@ -91,13 +103,16 @@ def delete_site(site_id):
         return error("Planting site not found", 404)
     db.session.delete(site)
     db.session.commit()
-    return success(message="Planting site deleted")
+    return "", 204
 
 
 @crud_bp.get("/activities")
 @jwt_required()
 def list_activities():
-    activities = PlantingActivity.query.order_by(PlantingActivity.planting_date.desc()).all()
+    try:
+        activities = paginated(PlantingActivity.query.order_by(PlantingActivity.planting_date.desc()))
+    except ValueError as exc:
+        return error(str(exc), 400)
     return success([activity.to_dict() for activity in activities])
 
 
@@ -168,13 +183,17 @@ def delete_activity(activity_id):
         return error("Planting activity not found", 404)
     db.session.delete(activity)
     db.session.commit()
-    return success(message="Planting activity deleted")
+    db.session.commit()
+    return "", 204
 
 
 @crud_bp.get("/species")
 @jwt_required()
 def list_species():
-    species = TreeSpecies.query.order_by(TreeSpecies.name).all()
+    try:
+        species = paginated(TreeSpecies.query.order_by(TreeSpecies.name))
+    except ValueError as exc:
+        return error(str(exc), 400)
     return success([item.to_dict() for item in species])
 
 
@@ -231,13 +250,17 @@ def delete_species(species_id):
         return error("Tree species not found", 404)
     db.session.delete(species)
     db.session.commit()
-    return success(message="Tree species deleted")
+    db.session.commit()
+    return "", 204
 
 
 @crud_bp.get("/seedlings")
 @jwt_required()
 def list_seedlings():
-    records = SeedlingRecord.query.order_by(SeedlingRecord.id.desc()).all()
+    try:
+        records = paginated(SeedlingRecord.query.order_by(SeedlingRecord.id.desc()))
+    except ValueError as exc:
+        return error(str(exc), 400)
     return success([record.to_dict() for record in records])
 
 
@@ -304,13 +327,17 @@ def delete_seedling(record_id):
         return error("Seedling record not found", 404)
     db.session.delete(record)
     db.session.commit()
-    return success(message="Seedling record deleted")
+    db.session.commit()
+    return "", 204
 
 
 @crud_bp.get("/monitoring")
 @jwt_required()
 def list_monitoring():
-    records = MonitoringRecord.query.order_by(MonitoringRecord.monitoring_date.desc()).all()
+    try:
+        records = paginated(MonitoringRecord.query.order_by(MonitoringRecord.monitoring_date.desc()))
+    except ValueError as exc:
+        return error(str(exc), 400)
     return success([record.to_dict() for record in records])
 
 
@@ -402,4 +429,5 @@ def delete_monitoring(record_id):
         return error("Monitoring record not found", 404)
     db.session.delete(record)
     db.session.commit()
-    return success(message="Monitoring record deleted")
+    db.session.commit()
+    return "", 204

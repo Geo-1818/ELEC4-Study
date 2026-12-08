@@ -547,10 +547,30 @@
     content.innerHTML = `
       <div class="page-header"><div><h2>AI Slop vs. Engineered</h2><p>One deliberately naive monitoring implementation compared with the project design.</p></div></div>
       <section class="panel">
+        <div class="panel-header"><h3>Desktop comparison</h3></div>
         <div class="compare-grid">
-          <figure><div class="placeholder-image">PLACEHOLDER: before screenshot</div><figcaption>Naive slop version</figcaption></figure>
-          <figure><div class="placeholder-image">PLACEHOLDER: after screenshot</div><figcaption>Engineered version</figcaption></figure>
+          <figure><img src="/static/img/compare/before-desktop.png" alt="Before: naive desktop monitoring interface"><figcaption>Before - naive desktop interface</figcaption></figure>
+          <figure><img src="/static/img/compare/after-desktop.png" alt="After: engineered desktop dashboard"><figcaption>After - engineered desktop dashboard</figcaption></figure>
         </div>
+      </section>
+      <section class="panel">
+        <div class="panel-header"><h3>Mobile comparison</h3></div>
+        <div class="compare-grid">
+          <figure><img src="/static/img/compare/before-mobile.png" alt="Before: naive mobile monitoring interface"><figcaption>Before - naive mobile interface</figcaption></figure>
+          <figure><img src="/static/img/compare/after-mobile.png" alt="After: engineered mobile dashboard"><figcaption>After - engineered mobile dashboard</figcaption></figure>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-header"><h3>Feature workflow comparison</h3></div>
+        <div class="compare-grid">
+          <figure><img src="/static/img/compare/before-feature-workflow.png" alt="Before: naive monitoring workflow"><figcaption>Before - hard-coded values and no validation</figcaption></figure>
+          <figure><img src="/static/img/compare/after-feature-workflow.png" alt="After: engineered monitoring workflow"><figcaption>After - validated Flask monitoring workflow</figcaption></figure>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-header"><h3>Test comparison</h3></div>
+        <p>The naive implementation accepts negative counts. The engineered implementation rejects negative totals and exercises validation through unittest coverage.</p>
+        <p><strong>Actual suite:</strong> run <code>python tests/slop_comparison/run_comparison.py</code>; <code>python -m unittest discover -s tests -v</code> also verifies the engineered implementation.</p>
       </section>
       ${tablePanel(["Area","Slop version","Engineered version"], [
         ["Code structure","One route with mixed concerns","Blueprints, services, models, pipeline stages"],

@@ -1,5 +1,6 @@
 import unittest
 from unittest.mock import patch
+import requests
 from app.services.survival_service import calculate_survival_rate, validate_monitoring_counts
 from app.services.external_api import ExternalAPI
 from pipeline.exceptions import ExternalServiceError
@@ -42,6 +43,38 @@ class ServiceTestCase(unittest.TestCase):
         get.side_effect = __import__("requests").RequestException("timeout")
         with self.assertRaises(ExternalServiceError):
             ExternalAPI().weather(16.0, 120.0, "2026-01-01", "2026-01-02")
+
+    @patch("app.services.external_api.requests.get")
+    def test_external_api_timeout(self, get):
+        get.side_effect = requests.Timeout("timed out")
+        with self.assertRaises(ExternalServiceError):
+            ExternalAPI().weather(16.0, 120.0, "2026-01-01", "2026-01-02")
+
+    @patch("app.services.external_api.requests.get")
+    def test_external_api_rate_limit(self, get):
+        response = requests.Response()
+        response.status_code = 429
+        get.return_value.raise_for_status.side_effect = requests.HTTPError("429", response=response)
+        with self.assertRaises(ExternalServiceError):
+            ExternalAPI().lookup_species("Narra")
+
+    @patch("app.services.external_api.requests.get")
+    def test_external_api_invalid_json(self, get):
+        get.return_value.raise_for_status.return_value = None
+        get.return_value.json.side_effect = ValueError("invalid json")
+        with self.assertRaises(ExternalServiceError):
+            ExternalAPI().lookup_species("Narra")
+
+    @patch("app.services.external_api.requests.get")
+    def test_external_api_cache(self, get):
+        get.return_value.raise_for_status.return_value = None
+        get.return_value.json.return_value = {"daily": {"rain_sum": [2], "temperature_2m_mean": [26]}}
+        api = ExternalAPI(ttl_seconds=60)
+        first = api.weather(16.0, 120.0, "2026-01-01", "2026-01-01")
+        second = api.weather(16.0, 120.0, "2026-01-01", "2026-01-01")
+        self.assertEqual(first["total_rain_mm"], 2.0)
+        self.assertEqual(second["total_rain_mm"], 2.0)
+        get.assert_called_once()
 
 
 if __name__ == "__main__":

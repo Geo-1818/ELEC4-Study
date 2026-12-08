@@ -40,6 +40,28 @@ class APITestCase(unittest.TestCase):
         self.assertIn("error", response.get_json())
         self.assertEqual(self.client.get("/api/does-not-exist").status_code, 404)
 
+    def test_registration_and_delete_status(self):
+        registration = self.client.post("/api/auth/register", json={
+            "name": "New Member",
+            "username": "new-member",
+            "password": "Member123!",
+        })
+        self.assertEqual(registration.status_code, 201)
+        duplicate = self.client.post("/api/auth/register", json={
+            "name": "Duplicate Member",
+            "username": "new-member",
+            "password": "Member123!",
+        })
+        self.assertEqual(duplicate.status_code, 409)
+
+        unauthorized = self.client.post("/api/sites", json={"name": "Unauthorized"})
+        self.assertEqual(unauthorized.status_code, 401)
+
+        created = self.client.post("/api/sites", headers=self.headers, json={"name": "Delete Me"})
+        self.assertEqual(created.status_code, 201)
+        deleted = self.client.delete(f"/api/sites/{created.get_json()['data']['id']}", headers=self.headers)
+        self.assertEqual(deleted.status_code, 204)
+
     def test_monitoring_validation_and_creation(self):
         site = PlantingSite(name="Test Site", municipality="Lingayen")
         db.session.add(site)

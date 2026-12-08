@@ -17,7 +17,12 @@ The project replaces scattered planting records with one searchable system. Obje
 - Open-Meteo weather and GBIF species lookup
 - System architecture and AI-slop comparison pages
 
-Screenshots: TODO - add dashboard, pipeline, and analytics images
+Screenshots:
+
+- [Dashboard - after desktop](app/static/img/compare/after-desktop.png)
+- [Mobile dashboard - after](app/static/img/compare/after-mobile.png)
+- [Before monitoring workflow](app/static/img/compare/before-feature-workflow.png)
+- [After monitoring workflow](app/static/img/compare/after-feature-workflow.png)
 
 ## 4. Tech stack
 
@@ -28,6 +33,7 @@ Screenshots: TODO - add dashboard, pipeline, and analytics images
 - HTML, CSS, JavaScript, Leaflet, Mermaid
 - `unittest`
 - GitHub and Gunicorn-compatible hosting
+- Additional installed runtime modules: `blinker`, `certifi`, `charset-normalizer`, `click`, `idna`, `itsdangerous`, `Jinja2`, `MarkupSafe`, `PyJWT`, `SQLAlchemy`, `urllib3`, and `Werkzeug`.
 
 ## 5. System architecture
 
@@ -69,7 +75,12 @@ See [COURSE_TOPICS_MAP.md](COURSE_TOPICS_MAP.md) for file and function examples.
 |---|---|---|---|---|---|
 | POST | `/api/auth/login` | Authenticate | `{username,password}` | `{data:{access_token,user}}` | Public |
 | GET | `/api/health` | Health check | None | `{status:"ok"}` | Public |
-| CRUD | `/api/sites`, `/api/activities`, `/api/species`, `/api/seedlings`, `/api/monitoring` | Manage core records | JSON fields | `{data:{...}}` | Authenticated |
+| GET | `/api/sites`, `/api/activities`, `/api/species`, `/api/seedlings`, `/api/monitoring` | List core records | Optional `page`, `per_page` for core CRUD lists | `{data:[...]}` | Authenticated |
+| GET | `/api/sites/<id>`, `/api/activities/<id>`, `/api/species/<id>`, `/api/seedlings/<id>`, `/api/monitoring/<id>` | Get one core record | None | `{data:{...}}` | Authenticated |
+| POST | `/api/sites`, `/api/activities`, `/api/species`, `/api/seedlings`, `/api/monitoring` | Create core record | Resource-specific JSON fields | `{data:{...}}`, 201 | Authenticated |
+| PUT | `/api/sites/<id>`, `/api/activities/<id>`, `/api/species/<id>`, `/api/seedlings/<id>`, `/api/monitoring/<id>` | Update core record | Resource-specific JSON fields | `{data:{...}}`, 200 | Authenticated |
+| DELETE | `/api/sites/<id>`, `/api/activities/<id>`, `/api/species/<id>`, `/api/seedlings/<id>`, `/api/monitoring/<id>` | Delete core record | None | Empty body, 204 | Authenticated |
+| POST | `/api/auth/register` | Register a member account | `{name,username,password}` | `{data:{access_token,user}}`, 201 | Public |
 | GET | `/api/reports/dashboard` | Aggregate dashboard report | None | `{data:{...}}` | Authenticated |
 | POST | `/api/pipeline/run` | Run pipeline or upload CSV | multipart `file` | `{data:{run_id,status,summary}}` | Admin |
 | GET | `/api/pipeline/runs`, `/api/pipeline/runs/latest` | Pipeline history/latest result | None | `{data:{stages,rejected}}` | Authenticated |
@@ -141,9 +152,11 @@ Current result is recorded in [docs/test-results.txt](docs/test-results.txt).
 
 Use `Procfile` with `gunicorn run:app`. Set all production secrets, `FLASK_ENV=production`, `AUTO_SEED=true`, and a persistent database URL if available. SQLite on free ephemeral hosts can be reset; use persistent storage or a managed database for production. Free-tier limits can include sleep, storage loss, and external API quota limits.
 
+Live verification: `https://elec4-study.onrender.com` returned HTTP 503 during automated verification, so live deployment remains manual-action required until Render is restarted or redeployed and credentials are provided for authenticated smoke testing.
+
 ## 15. AI slop vs. engineered comparison
 
-The deliberately naive monitoring example is isolated in [ai_slop/monitoring_naive.py](ai_slop/monitoring_naive.py). It is never registered or deployed. `/compare` shows placeholders and a comparison table.
+The deliberately naive monitoring example is isolated in [ai_slop/monitoring_naive.py](ai_slop/monitoring_naive.py). It is never registered or deployed. `/compare` displays actual before/after desktop, mobile, and feature screenshots plus the ten-category and test comparison.
 
 ## 16. AI usage disclosure
 
@@ -153,6 +166,5 @@ AI tools assisted with implementation and test drafting. All project behavior wa
 
 | Name | GitHub username | Role |
 |---|---|---|
-| TODO - member name | TODO - GitHub username | Backend |
-| TODO - member name | TODO - GitHub username | Frontend |
-| TODO - member name | TODO - GitHub username | Documentation |
+| IAN GEOFREY SANGALANG | `Geo-1818` | Lead backend, architecture, database, pipeline, REST API, security, testing |
+| HEART CABREZA LAROYA | Manual GitHub username action required | Frontend, UI/UX, responsive design, frontend testing, documentation |

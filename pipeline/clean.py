@@ -8,6 +8,8 @@ class CleanStage(PipelineStage):
 
     def run(self, records):
         self._start_timer()
+        if not isinstance(records, list):
+            return StageResult(0, 0, [{"row": 0, "reason": "Clean input must be a list"}], "failed", self._stop_timer(), [])
         seen, clean, errors = set(), [], []
         for row_number, row in enumerate(records, start=2):
             record_id = str(row["record_id"]).strip()

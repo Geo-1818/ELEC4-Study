@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: elec4-study
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn run:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.3
+      - key: FLASK_ENV
+        value: production
+      - key: AUTO_SEED
+        value: true
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true

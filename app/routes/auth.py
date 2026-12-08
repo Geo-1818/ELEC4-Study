@@ -9,6 +9,31 @@ from app.utils.validation import required_json, required_string
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
 
+@auth_bp.post("/register")
+def register():
+    try:
+        data = required_json()
+        name = required_string(data, "name", 120)
+        username = required_string(data, "username", 80)
+        password = required_string(data, "password", 255)
+        if len(password) < 8:
+            raise ValueError("password must be at least 8 characters")
+    except ValueError as exc:
+        return error(str(exc), 422)
+    if User.query.filter_by(username=username).first():
+        return error("Username already exists", 409)
+    user = User(name=name, username=username, role="member")
+    user.set_password(password)
+    db.session.add(user)
+    db.session.commit()
+    token = create_access_token(identity=str(user.id), additional_claims={"role": user.role})
+    return success({
+        "access_token": token,
+        "token_type": "Bearer",
+        "user": user.to_dict(),
+    }, 201, "Registration successful")
+
+
 @auth_bp.post("/login")
 def login():
     try:

@@ -109,6 +109,7 @@ tr:last-child td { border-bottom:0; }
 .empty-state { text-align:center;padding:56px 20px!important;color:var(--muted); }
 .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .compare-grid figure{margin:0}.compare-grid figcaption{text-align:center;padding:8px;font-weight:700}
+.compare-grid img{display:block;width:100%;height:auto;max-height:520px;object-fit:contain;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
 .placeholder-image{min-height:220px;border:1px solid var(--border);border-radius:12px;display:grid;place-items:center;background:var(--panel);color:var(--muted)}
 .status-good{background:#dff3e7;color:#176b45}.status-poor{background:#fde4e4;color:#9b2c2c}
 .mermaid{overflow:auto;white-space:pre-wrap}

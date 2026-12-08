@@ -5,6 +5,16 @@
   const form = document.getElementById("login-form");
   const errorBox = document.getElementById("login-error");
   const submit = document.getElementById("login-submit");
+  const modeButton = document.getElementById("auth-mode");
+  const nameField = document.getElementById("name-field");
+  let registering = false;
+
+  modeButton.addEventListener("click", () => {
+    registering = !registering;
+    nameField.hidden = !registering;
+    submit.textContent = registering ? "Create account" : "Sign in";
+    modeButton.textContent = registering ? "Use an existing account" : "Create a member account";
+  });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -13,7 +23,12 @@
 
     const username = form.username.value.trim();
     const password = form.password.value;
+    const name = form.name.value.trim();
     let invalid = false;
+    if (registering && !name) {
+      document.querySelector('[data-error-for="name"]').textContent = "Enter your full name.";
+      invalid = true;
+    }
     if (!username) {
       document.querySelector('[data-error-for="username"]').textContent = "Enter your username.";
       invalid = true;
@@ -27,10 +42,12 @@
     submit.disabled = true;
     submit.textContent = "Signing in…";
     try {
-      const response = await fetch("/api/auth/login", {
+      const endpoint = registering ? "/api/auth/register" : "/api/auth/login";
+      const body = registering ? {name, username, password} : {username, password};
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({username, password})
+        body: JSON.stringify(body)
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error?.message || "Unable to sign in.");
@@ -42,7 +59,7 @@
       errorBox.hidden = false;
     } finally {
       submit.disabled = false;
-      submit.textContent = "Sign in";
+      submit.textContent = registering ? "Create account" : "Sign in";
     }
   });
 })();

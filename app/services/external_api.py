@@ -20,12 +20,24 @@ class ExternalAPI:
                     response = requests.get(url, params=params, timeout=5)
                     response.raise_for_status()
                     break
+                except requests.HTTPError as exc:
+                    status = getattr(exc.response, "status_code", None)
+                    if status == 429:
+                        raise ExternalServiceError("External API rate limit reached. Please try again later.") from exc
+                    if status is not None:
+                        raise ExternalServiceError(f"External API returned HTTP {status}.") from exc
+                    raise
                 except requests.RequestException:
                     if attempt == 1:
                         raise
         except requests.RequestException as exc:
-            raise ExternalServiceError("Weather service is temporarily unavailable. Please try again later.") from exc
-        data = response.json()
+            raise ExternalServiceError("External service is temporarily unavailable. Please try again later.") from exc
+        try:
+            data = response.json()
+        except (ValueError, requests.JSONDecodeError) as exc:
+            raise ExternalServiceError("External API returned an invalid response.") from exc
+        if not isinstance(data, dict):
+            raise ExternalServiceError("External API returned an invalid response.")
         self._cache[key] = {"timestamp": now, "data": data}
         return data
 

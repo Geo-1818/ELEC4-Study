@@ -29,11 +29,19 @@ class ProcessStage(PipelineStage):
 
     def run(self, records):
         self._start_timer()
+        if not isinstance(records, list):
+            return StageResult(0, 0, [{"row": 0, "reason": "Process input must be a list"}], "failed", self._stop_timer(), [])
         species_totals, site_totals, region_tree = {}, {}, {}
-        for row in records:
-            planted = int(row["planted"])
-            alive = int(row["alive"])
-            rate = calculate_survival_rate(alive, planted)
+        errors = []
+        processed = []
+        for row_number, row in enumerate(records, start=2):
+            try:
+                planted = int(row["planted"])
+                alive = int(row["alive"])
+                rate = calculate_survival_rate(alive, planted)
+            except (KeyError, TypeError, ValueError) as exc:
+                errors.append({"row": row_number, "reason": str(exc)})
+                continue
             row["survival_rate"] = rate
             row["status"] = self._classify(rate)
             species = row.get("species") or "Unknown"
@@ -47,6 +55,8 @@ class ProcessStage(PipelineStage):
             region_tree.setdefault(province, {}).setdefault(municipality, {}).setdefault(site, {"planted": 0, "alive": 0})
             region_tree[province][municipality][site]["planted"] += planted
             region_tree[province][municipality][site]["alive"] += alive
+            processed.append(row)
         rollup = self._nested_rollup(region_tree)
-        self._log(f"processed {len(records)} rows; rollup={rollup}")
-        return StageResult(len(records), len(records), [], "done", self._stop_timer(), records)
+        self._log(f"processed {len(processed)} rows; rejected {len(errors)}; rollup={rollup}")
+        status = "failed" if errors and not processed else "done"
+        return StageResult(len(records), len(processed), errors, status, self._stop_timer(), processed)

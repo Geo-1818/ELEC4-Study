@@ -69,8 +69,7 @@ def create_app(config_object=None):
         with app.app_context():
             db.create_all()
             from scripts.seed import seed_database
-            if not __import__("app.models", fromlist=["User"]).User.query.first():
-                seed_database(app=app)
+            seed_database(app=app)
 
     @app.cli.command("init-db")
     def init_db_command():
