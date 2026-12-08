@@ -2,7 +2,7 @@
 
 **One-line description:** A Flask dashboard for monitoring planted seedlings, survival rates, weather, and CSV pipeline reports.
 
-**Live URL:** TODO - add deployed public URL
+**Live URL:** https://elec4-study.onrender.com
 
 ## 2. Problem, objectives, users
 
