@@ -167,4 +167,12 @@ AI tools assisted with implementation and test drafting. All project behavior wa
 | Name | GitHub username | Role |
 |---|---|---|
 | IAN GEOFREY SANGALANG | `Geo-1818` | Lead backend, architecture, database, pipeline, REST API, security, testing |
-| HEART CABREZA LAROYA | Manual GitHub username action required | Frontend, UI/UX, responsive design, frontend testing, documentation |
+| HEART CABREZA LAROYA | `23ln5400ms-cmd` | Frontend, UI/UX, responsive design, frontend testing, documentation |
+| ESTIFANIE FERNANDO | `httpaniii` | Frontend participation, UI/UX contribution, and project contributor record |
+
+### Estifanie Fernando's contributions
+
+- Participated in the frontend user interface and overall visual direction.
+- Contributed to the glassmorphism UI implementation across dashboard panels, cards, forms, navigation, dialogs, and responsive layouts.
+- Participated in documenting and presenting team contributors within the application and README.
+- GitHub username is pending confirmation.

@@ -42,6 +42,7 @@ def create_app(config_object=None):
     @app.get("/pipeline")
     @app.get("/architecture")
     @app.get("/compare")
+    @app.get("/contributors")
     def application():
         return render_template("app.html")
 

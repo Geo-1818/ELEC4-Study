@@ -24,7 +24,7 @@ class FrontendTestCase(unittest.TestCase):
         db.drop_all()
 
     def test_frontend_routes_render(self):
-        for path in ("/", "/login", "/dashboard", "/pipeline", "/architecture", "/compare", "/analytics", "/users"):
+        for path in ("/", "/login", "/dashboard", "/pipeline", "/architecture", "/compare", "/analytics", "/users", "/contributors"):
             with self.subTest(path=path):
                 response = self.client.get(path)
                 self.assertEqual(response.status_code, 200)
@@ -39,6 +39,17 @@ class FrontendTestCase(unittest.TestCase):
         app_js = self.client.get("/static/js/app.js").data
         self.assertIn(b'user?.role !== "admin"', app_js)
         self.assertIn(b'page === "users"', app_js)
+
+    def test_contributors_frontend_includes_estifanie(self):
+        app_html = self.client.get("/").data
+        app_js = self.client.get("/static/js/app.js").data
+        self.assertIn(b'data-page="contributors"', app_html)
+        self.assertIn(b'ESTIFANIE FERNANDO', app_js)
+
+    def test_glassmorphism_styles_are_available(self):
+        css = self.client.get("/static/css/app.css").data
+        self.assertIn(b"Glassmorphism visual system", css)
+        self.assertIn(b"backdrop-filter", css)
 
 
 if __name__ == "__main__":

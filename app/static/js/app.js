@@ -16,7 +16,8 @@
     dashboard:"Dashboard", sites:"Planting Sites", activities:"Planting Activities",
     species:"Tree Species", seedlings:"Seedling Records", monitoring:"Survival Monitoring",
     analytics:"Analytics & Reports", map:"Interactive Site Map", users:"User Management",
-    pipeline:"Processing Pipeline", architecture:"System Architecture", compare:"Slop vs Engineered"
+    pipeline:"Processing Pipeline", architecture:"System Architecture", compare:"Slop vs Engineered",
+    contributors:"Project Contributors"
   };
 
   function escapeHtml(value) {
@@ -146,6 +147,7 @@
       else if (page === "pipeline") await renderPipeline();
       else if (page === "architecture") await renderArchitecture();
       else if (page === "compare") await renderCompare();
+      else if (page === "contributors") await renderContributors();
     } catch (error) {
       errorState(error.message);
     }
@@ -546,6 +548,52 @@
       <section class="panel">
         <div class="panel-header"><h3>System architecture</h3><a href="/docs/architecture.html">Open printable architecture</a></div>
         <iframe title="System architecture" src="/docs/architecture.html" style="width:100%;height:520px;border:1px solid var(--border);border-radius:12px"></iframe>
+      </section>`;
+  }
+
+  async function renderContributors() {
+    const contributors = [
+      {
+        name:"IAN GEOFREY SANGALANG",
+        handle:"@Geo-1818",
+        initials:"IS",
+        role:"Backend & Architecture",
+        participation:"Led backend development, architecture, database design, pipeline, REST API, security, and testing."
+      },
+      {
+        name:"HEART CABREZA LAROYA",
+        handle:"GitHub username not listed",
+        initials:"HL",
+        role:"Frontend & Documentation",
+        participation:"Contributed to frontend implementation, UI/UX, responsive design, frontend testing, and documentation."
+      },
+      {
+        name:"ESTIFANIE FERNANDO",
+        handle:"GitHub username not listed",
+        initials:"EF",
+        role:"Frontend Participation",
+        participation:"Participation in the frontend work and project contributor record."
+      }
+    ];
+
+    content.innerHTML = `
+      <div class="page-header">
+        <div><h2>Project contributors</h2><p>The team members who contributed to the CS-26 TreeTrack project.</p></div>
+      </div>
+      <section class="contributors-grid" aria-label="Project contributor list">
+        ${contributors.map((contributor) => `
+          <article class="contributor-card">
+            <div class="contributor-card-head">
+              <div class="contributor-avatar" aria-hidden="true">${escapeHtml(contributor.initials)}</div>
+              <div>
+                <h3>${escapeHtml(contributor.name)}</h3>
+                <span class="handle">${escapeHtml(contributor.handle)}</span>
+              </div>
+            </div>
+            <p>${escapeHtml(contributor.participation)}</p>
+            <span class="contributor-role">${escapeHtml(contributor.role)}</span>
+          </article>
+        `).join("")}
       </section>`;
   }
 
