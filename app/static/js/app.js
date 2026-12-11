@@ -461,18 +461,21 @@
       marker.bindPopup(`<strong>${escapeHtml(site.name)}</strong><br>${escapeHtml([site.address,site.municipality,site.province].filter(Boolean).join(", ") || "No address details")}`);
       markers.set(site.id, marker);
     });
-    if (markers.size) {
-      const markerGroup = L.featureGroup(Array.from(markers.values()));
-      if (markers.size === 1) {
+    const markerGroup = markers.size ? L.featureGroup(Array.from(markers.values())) : null;
+    if (!markerGroup) {
+      document.querySelector(".site-list").insertAdjacentHTML("afterbegin",'<div class="alert alert-info">No planting sites have valid coordinates yet.</div>');
+    }
+    requestAnimationFrame(() => {
+      map.invalidateSize({pan:false});
+      if (!markerGroup) {
+        map.setView([12.8797,121.7740],5);
+      } else if (markers.size === 1) {
         const site = located[0];
         map.setView([site.latitude,site.longitude],13);
       } else {
         map.fitBounds(markerGroup.getBounds(), {padding:[24,24],maxZoom:13});
       }
-    } else {
-      map.setView([12.8797,121.7740],5);
-      document.querySelector(".site-list").insertAdjacentHTML("afterbegin",'<div class="alert alert-info">No planting sites have valid coordinates yet.</div>');
-    }
+    });
     content.querySelectorAll("[data-site]").forEach((item) => item.addEventListener("click", () => {
       const siteId = Number(item.dataset.site);
       const site = located.find((row) => row.id === siteId);
