@@ -1,13 +1,31 @@
 (function () {
   const token = localStorage.getItem("cs26_token");
-  if (token) window.location.replace("/dashboard");
-
   const form = document.getElementById("login-form");
   const errorBox = document.getElementById("login-error");
   const submit = document.getElementById("login-submit");
   const modeButton = document.getElementById("auth-mode");
   const nameField = document.getElementById("name-field");
   let registering = false;
+
+  if (token) {
+    fetch("/api/auth/me", {
+      headers: {Authorization: `Bearer ${token}`}
+    }).then((response) => {
+      if (response.ok) {
+        window.location.replace("/dashboard");
+        return;
+      }
+      if ([401, 404, 422].includes(response.status)) {
+        localStorage.removeItem("cs26_token");
+        localStorage.removeItem("cs26_user");
+        return;
+      }
+      throw new Error("Unable to verify your saved session. Please try signing in.");
+    }).catch((error) => {
+      errorBox.textContent = error.message || "Unable to verify your saved session. Please try signing in.";
+      errorBox.hidden = false;
+    });
+  }
 
   modeButton.addEventListener("click", () => {
     registering = !registering;
