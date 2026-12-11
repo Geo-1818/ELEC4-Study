@@ -35,6 +35,17 @@ button { cursor:pointer; }
 .button-full { width:100%;margin-top:6px;padding:12px; }
 .button:disabled { opacity:.65;cursor:not-allowed; }
 .login-help { text-align:center;color:var(--muted);font-size:.78rem;margin:18px 0 0; }
+.login-explore { display:grid;gap:8px;margin-top:24px;padding-top:20px;border-top:1px solid var(--border); }
+.login-explore .eyebrow { text-align:center;margin-bottom:2px; }
+.login-explore-link { display:block;text-align:center;text-decoration:none; }
+.login-explore .login-help { margin:2px 0 0; }
+.public-project-page .sidebar,
+.public-project-page .sidebar-backdrop { display:none!important; }
+.public-project-page .app-main { margin-left:0;width:100%; }
+.public-project-page .menu-button { display:none!important; }
+.public-project-page .topbar { padding-left:clamp(18px,4vw,48px); }
+.public-project-page .page-content { max-width:1100px; }
+.public-project-page #public-login { margin-left:auto; }
 .alert { border-radius:8px;padding:11px 12px;margin-bottom:16px;font-size:.88rem; }
 .alert-error { background:#fff0f0;color:#8e3838;border:1px solid #efcccc; }
 .alert-info { background:#eef6f1;color:var(--green-800);border:1px solid #d6e8dc; }

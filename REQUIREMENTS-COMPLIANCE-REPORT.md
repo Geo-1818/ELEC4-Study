@@ -5,15 +5,15 @@
 | Area | Status |
 |---|---|
 | Database seeding | COMPLETE |
-| Processing pipeline | COMPLETE |
+| Processing pipeline | COMPLETE locally; processed rows now persist in SQLite |
 | API audit | COMPLETE |
-| unittest suite | COMPLETE |
+| unittest suite | COMPLETE locally; stage boundary coverage expanded |
 | External API handling | COMPLETE |
 | AI slop comparison | COMPLETE |
-| Architecture page | COMPLETE |
+| Architecture page | PARTIAL: local architecture documented; deployment status is not healthy |
 | Deployment configuration | PARTIAL |
-| README | COMPLETE |
-| Git branches and README contributors | PARTIAL |
+| README | PARTIAL: test log present; required test-output screenshot still needs capture |
+| Git branches and README contributors | PARTIAL; contributor list was edited in the worktree and needs team confirmation |
 
 ## Seed Data
 
@@ -28,7 +28,9 @@
 - StoreStage is executed exactly once.
 - Last run: 30 acquired, 27 validated, 27 cleaned, 27 processed, 27 stored, 27 served.
 - Three deliberately invalid sample rows were rejected.
+- Processed rows are stored in `ProcessedMonitoringRecord` and linked to the `PipelineRun`.
 - Complete stage counters and duration values are stored in `PipelineRun` and `PipelineStageLog`.
+- The existing in-app Pipeline page shows the most recent per-stage status, records in/out, errors, and duration.
 
 ## API
 
@@ -40,6 +42,7 @@ Verified locally:
 - Missing records return 404.
 - Forbidden role access returns 403.
 - DELETE operations return 204.
+- Stored pipeline output is available as authenticated JSON at `/api/pipeline/records`, with optional `run_id` filtering and a bounded response.
 - Consistent `{ "error": { "message": ... } }` JSON errors are used.
 
 ## Tests
@@ -50,7 +53,8 @@ Actual command:
 python -m unittest discover -s tests -v
 ```
 
-Actual result: 22 tests ran and all passed.
+Actual result after the persistence change: 26 tests ran and all passed. The test runner emits existing `ResourceWarning`s for open static-file/database handles; they do not fail the suite.
+The required test-output screenshot has not been captured.
 
 Actual test log: [docs/test-results.txt](docs/test-results.txt).
 
@@ -58,7 +62,7 @@ Comparison runner: naive implementation 1 failure, engineered implementation 0 f
 
 ## Database
 
-- SQLite initialization is verified.
+- SQLite initialization and pipeline processed-row persistence are verified.
 - CRUD insertion, update, deletion, foreign keys, and seed counts are tested.
 - In-memory SQLite test isolation is used.
 
@@ -78,7 +82,7 @@ Comparison runner: naive implementation 1 failure, engineered implementation 0 f
 
 ## Architecture
 
-- [docs/architecture.html](docs/architecture.html) documents real frontend, backend, SQLite, external APIs, Render hosting, pipeline, runtime flows, status legend, and planned/unavailable items.
+- [docs/architecture.html](docs/architecture.html) documents the real frontend, backend, SQLite tables, external APIs, Render configuration, pipeline, runtime flows, status legend, and unavailable items.
 - Light and dark modes follow `prefers-color-scheme`.
 - Desktop, tablet, and mobile CSS layouts are included.
 
@@ -104,9 +108,10 @@ Comparison runner: naive implementation 1 failure, engineered implementation 0 f
 
 ## Manual Actions Required
 
-1. Restart or redeploy the Render service and verify that HTTPS returns 200 again.
+1. Restart or redeploy the Render service and verify that HTTPS login and the main workflow return successfully; the latest recorded `/login` check was HTTP 503.
 2. Set production `SECRET_KEY`, `JWT_SECRET_KEY`, `AUTO_SEED=true`, and a persistent database configuration on Render.
 3. Add Heart Cabreza Laroya's exact GitHub username.
 4. Create or open feature branches and pull requests using GitHub credentials.
 5. Perform final live login, registration, CRUD, pipeline, reports, weather, GBIF, and mobile smoke testing.
 6. Replace or augment local screenshots with deployed-production screenshots if the instructor requires them to show the live host.
+7. Capture and add a screenshot of the passing `python -m unittest discover -s tests -v` output.

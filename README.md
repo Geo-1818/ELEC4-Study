@@ -54,16 +54,16 @@ See [pipeline documentation](docs/pipeline.md).
 
 ```mermaid
 flowchart LR
-  A[Acquire: CSV + external API] --> B[Validate]
-  B -->|valid| C[Clean]
-  B -->|invalid| X[Error log]
-  C --> D[Process: survival rate]
-  D --> E[(SQLite)]
-  E --> F[REST API /api]
-  F --> G[Dashboard charts]
+  A[Acquire: monitoring CSV] --> B[Validate]
+  B -->|valid rows| C[Clean and deduplicate]
+  B -->|invalid rows| X[Rejected rows and run log]
+  C --> D[Process: survival rate and classification]
+  D --> E[(SQLite: processed records and stage logs)]
+  E --> F[REST API and reports]
+  F --> G[Pipeline page and dashboard]
 ```
 
-Stages: Acquire (CSV), Validate (required/ranges/dates), Clean (trim/normalize/deduplicate), Process (rates/classifications/rollups), Store (JSON/CSV/database logs), Serve (API availability).
+Stages: Acquire (CSV), Validate (required fields/ranges/dates), Clean (trim/normalize/deduplicate), Process (survival rates/classifications/rollups), Store (SQLite processed records plus JSON/CSV files and run logs), Serve (REST API availability). Open-Meteo and GBIF are separate backend integrations, not pipeline inputs.
 
 ## 7. Course topics map
 
@@ -84,6 +84,7 @@ See [COURSE_TOPICS_MAP.md](COURSE_TOPICS_MAP.md) for file and function examples.
 | GET | `/api/reports/dashboard` | Aggregate dashboard report | None | `{data:{...}}` | Authenticated |
 | POST | `/api/pipeline/run` | Run pipeline or upload CSV | multipart `file` | `{data:{run_id,status,summary}}` | Admin |
 | GET | `/api/pipeline/runs`, `/api/pipeline/runs/latest` | Pipeline history/latest result | None | `{data:{stages,rejected}}` | Authenticated |
+| GET | `/api/pipeline/records?run_id=<id>` | List up to 100 stored processed rows; optionally filter by run | None | `{data:[{record_id, survival_rate, status, ...}]}` | Authenticated |
 | GET | `/api/sites/<id>/weather` | Historical weather | Query `start,end` | `{data:{total_rain_mm,...}}` | Authenticated |
 | GET | `/api/species/lookup?name=Narra` | Species scientific-name lookup | Query `name` | `{data:{name,match}}` | Authenticated |
 | CRUD | `/api/users` | Manage accounts | JSON fields | `{data:{...}}` | Admin |
@@ -124,7 +125,7 @@ No secrets are committed. Copy `.env.example` to `.env`.
 
 ## 12. Database and sample data
 
-SQLite tables include users, planting sites, tree species, planting activities, seedling records, monitoring records, pipeline runs, and pipeline stage logs.
+SQLite tables include users, planting sites, tree species, planting activities, seedling records, monitoring records, processed monitoring records, pipeline runs, and pipeline stage logs. Each pipeline run stores its successfully processed rows in `processed_monitoring_records`, linked to that run.
 
 ```powershell
 python -m scripts.seed
@@ -146,7 +147,7 @@ The suite uses `unittest.TestCase`, in-memory SQLite, Flask test clients, mocks 
 python -m unittest discover -s tests -v 2> docs/test-results.txt
 ```
 
-Current result is recorded in [docs/test-results.txt](docs/test-results.txt).
+The verbose result is recorded in [docs/test-results.txt](docs/test-results.txt). Capture and add a terminal screenshot of the passing run before the presentation; that image is not yet in the repository.
 
 ## 14. Deployment
 
@@ -166,7 +167,6 @@ AI tools assisted with implementation and test drafting. All project behavior wa
 
 | Name | GitHub username | Role |
 |---|---|---|
-| IAN GEOFREY SANGALANG | `Geo-1818` | Lead backend, architecture, database, pipeline, REST API, security, testing |
 | HEART CABREZA LAROYA | `23ln5400ms-cmd` | Frontend, UI/UX, responsive design, frontend testing, documentation |
 | ESTIFANIE FERNANDO | `httpaniii` | Frontend participation, UI/UX contribution, and project contributor record |
 

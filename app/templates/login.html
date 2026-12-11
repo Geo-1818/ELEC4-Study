@@ -44,6 +44,12 @@
       </form>
       <button class="button button-secondary button-full" type="button" id="auth-mode">Create a member account</button>
       <p class="login-help">Use an account provided by the project administrator.</p>
+      <section class="login-explore" aria-label="Project pages">
+        <p class="eyebrow">Explore the project</p>
+        <a class="button button-secondary login-explore-link" href="/architecture">System Architecture</a>
+        <a class="button button-secondary login-explore-link" href="/compare">AI Slop vs. Engineered</a>
+        <p class="login-help">No sign-in required to explore these pages.</p>
+      </section>
     </section>
   </main>
   <script src="{{ url_for('static', filename='js/login.js') }}" defer></script>

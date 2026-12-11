@@ -4,7 +4,8 @@ import os
 import tempfile
 from app import create_app
 from app.extensions import db
-from app.models import PipelineRun
+from app.models import PipelineRun, ProcessedMonitoringRecord
+from app.models import User
 from config import Config
 from pipeline.base import PipelineStage, StageResult
 from pipeline.exceptions import PipelineError, ValidationError, DuplicateRecordError, ExternalServiceError
@@ -14,6 +15,7 @@ from pipeline.process import ProcessStage
 from pipeline.acquire import AcquireStage
 from pipeline.store import StoreStage
 from pipeline.serve import ServeStage
+from pipeline.run import run_pipeline
 
 
 class Stage( PipelineStage):
@@ -61,19 +63,76 @@ class PipelineTestCase(unittest.TestCase):
         run = PipelineRun(source="test.csv", status="running")
         db.session.add(run)
         db.session.commit()
-        store = StoreStage(run, "test.csv").run([{"record_id": "1"}])
-        self.assertEqual(store.status, "done")
-        store_failure = StoreStage(run, "test.csv").run(None)
-        self.assertEqual(store_failure.status, "failed")
+        record = {
+            "record_id": "1", "planted": 10, "alive": 8, "dead": 1, "missing": 1,
+            "monitoring_date": "2026-01-01", "species": "Narra", "site": "Test site",
+            "municipality": "Lingayen", "province": "Pangasinan", "latitude": 16.0,
+            "longitude": 120.0, "survival_rate": 80.0, "status": "Good",
+        }
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            try:
+                os.chdir(temp_dir)
+                store = StoreStage(run, "test.csv").run([record])
+                self.assertEqual(store.status, "done")
+                self.assertEqual(store.records_out, 1)
+                stored = ProcessedMonitoringRecord.query.one()
+                self.assertEqual(stored.source_record_id, "1")
+                self.assertEqual(stored.survival_rate, 80.0)
+                self.assertEqual(StoreStage(run, "test.csv").run([]).records_out, 0)
+                with open("data/processed/monitoring.csv", encoding="utf-8") as handle:
+                    self.assertIn("record_id", handle.readline())
+                self.assertEqual(StoreStage(run, "test.csv").run(None).status, "failed")
+                self.assertEqual(StoreStage(run, "test.csv").run([{"record_id": "invalid"}]).status, "failed")
+            finally:
+                os.chdir(cwd)
         serve = ServeStage().run([{"record_id": "1"}])
         self.assertEqual(serve.records_out, 1)
         serve_failure = ServeStage().run(None)
         self.assertEqual(serve_failure.status, "failed")
+        self.assertEqual(ServeStage().run([]).records_out, 0)
+
+    def test_pipeline_run_persists_processed_records_and_stage_logs(self):
+        source = os.path.abspath("data/raw/sample_monitoring.csv")
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            try:
+                os.chdir(temp_dir)
+                result = run_pipeline(source, app=self.app)
+            finally:
+                os.chdir(cwd)
+
+        self.assertEqual(result["status"], "done")
+        self.assertEqual(len(result["summary"]), 6)
+        run = db.session.get(PipelineRun, result["run_id"])
+        self.assertEqual(len(run.stage_logs), 6)
+        self.assertGreater(ProcessedMonitoringRecord.query.filter_by(run_id=run.id).count(), 0)
+        admin = User(name="Pipeline Admin", username="pipeline-admin", role="admin")
+        admin.set_password("Admin123!")
+        db.session.add(admin)
+        db.session.commit()
+        client = self.app.test_client()
+        login = client.post("/api/auth/login", json={"username": admin.username, "password": "Admin123!"})
+        token = login.get_json()["data"]["access_token"]
+        response = client.get(
+            f"/api/pipeline/records?run_id={run.id}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("MON-001", [item["record_id"] for item in response.get_json()["data"]])
+        invalid = client.get(
+            "/api/pipeline/records?run_id=bad",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        self.assertEqual(invalid.status_code, 400)
     def test_stage_result_and_polymorphism(self):
         stage = Stage("Test")
+        self.assertEqual(stage.name, "Test")
         result = stage.run([1, 2])
         self.assertIsInstance(result, StageResult)
         self.assertEqual(result.records_out, 2)
+        stage._start_timer()
+        self.assertGreaterEqual(stage._stop_timer(), 0)
 
     def test_validate_positive_negative_boundary(self):
         base = {"record_id": "1", "planted": "100", "alive": "85", "dead": "10", "missing": "5", "monitoring_date": "2026-01-01"}
@@ -88,8 +147,21 @@ class PipelineTestCase(unittest.TestCase):
         row = {"record_id": " 1 ", "planted": "100", "alive": "85", "dead": "10", "missing": "5", "monitoring_date": "2026-01-01", "species": " narra "}
         clean = CleanStage().run([row])
         self.assertEqual(clean.records_out, 1)
+        duplicate = CleanStage().run([row, dict(row, record_id="1")])
+        self.assertEqual(duplicate.records_out, 1)
+        self.assertEqual(duplicate.errors[0]["reason"], "duplicate record_id: 1")
+        self.assertEqual(CleanStage().run([]).records_out, 0)
+        self.assertEqual(CleanStage().run(None).status, "failed")
         processed = ProcessStage().run([dict(row, record_id="1", monitoring_date="2026-01-01", planted="100", alive="85")])
         self.assertEqual(processed.status, "done")
+        self.assertEqual(ProcessStage().run(None).status, "failed")
+        boundary = ProcessStage().run([dict(row, planted="0", alive="0", dead="0", missing="0")])
+        self.assertEqual(boundary.records[0]["survival_rate"], 0.0)
+        self.assertEqual(ProcessStage().run([]).records_out, 0)
+        self.assertEqual(
+            ProcessStage()._nested_rollup({"province": {"municipality": {"site": {"planted": 10, "alive": 6}}}}),
+            {"planted": 10, "alive": 6},
+        )
 
     def test_custom_exceptions(self):
         for cls in (PipelineError, ValidationError, DuplicateRecordError, ExternalServiceError):

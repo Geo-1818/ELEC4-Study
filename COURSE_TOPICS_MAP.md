@@ -5,7 +5,7 @@
 | Arithmetic | `app/services/survival_service.py` | `calculate_survival_rate()` uses division and multiplication |
 | Strings/string methods | `app/utils/validation.py` | `strip()`, length checks, required-string validation |
 | if/elif/else | `pipeline/process.py` | `_classify()` returns Excellent/Good/Fair/Poor |
-| while/for/break/continue | `pipeline/validate.py`, `app/services/external_api.py` | row loop with continue; retry loop with break |
+| while/for/break/continue | `scripts/seed.py`, `pipeline/validate.py`, `app/services/external_api.py` | `seed_database()` fills required counts with `while`; `ValidateStage.run()` loops and continues on rejected rows; `ExternalAPI._cached_get()` retries and breaks after success |
 | lists/tuples/dicts/sets | `scripts/seed.py`, `pipeline/clean.py` | seeded lists, dict payloads, duplicate-ID set |
 | functions/modules | `app/routes/*.py`, `app/services/*.py` | Blueprints and short service functions |
 | exceptions | `pipeline/exceptions.py` | custom PipelineError hierarchy |

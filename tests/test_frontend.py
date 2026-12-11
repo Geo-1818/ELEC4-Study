@@ -42,7 +42,17 @@ class FrontendTestCase(unittest.TestCase):
             with self.subTest(page=page):
                 self.assertIn(f'data-page="{page}" class="admin-only" hidden'.encode(), app_html)
         self.assertIn(b'user?.role !== "admin"', app_js)
-        self.assertIn(b'adminPages.includes(page)', app_js)
+        self.assertIn(b'const adminPages = ["users", "pipeline", "contributors"]', app_js)
+
+    def test_login_links_to_public_project_pages(self):
+        login_html = self.client.get("/login").data
+        for path, label in ((b"/architecture", b"System Architecture"), (b"/compare", b"AI Slop vs. Engineered")):
+            with self.subTest(path=path):
+                self.assertIn(b'href="' + path + b'"', login_html)
+                self.assertIn(label, login_html)
+        app_js = self.client.get("/static/js/app.js").data
+        self.assertIn(b'const publicPages = ["/architecture", "/compare"]', app_js)
+        self.assertIn(b'public-project-page', app_js)
 
     def test_contributors_frontend_includes_estifanie(self):
         app_html = self.client.get("/").data

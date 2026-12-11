@@ -1,5 +1,6 @@
 from datetime import date
 from pipeline.base import PipelineStage, StageResult
+from pipeline.exceptions import DuplicateRecordError
 
 
 class CleanStage(PipelineStage):
@@ -13,10 +14,13 @@ class CleanStage(PipelineStage):
         seen, clean, errors = set(), [], []
         for row_number, row in enumerate(records, start=2):
             record_id = str(row["record_id"]).strip()
-            if record_id in seen:
-                errors.append({"row": row_number, "reason": f"duplicate record_id: {record_id}"})
+            try:
+                if record_id in seen:
+                    raise DuplicateRecordError(f"duplicate record_id: {record_id}")
+                seen.add(record_id)
+            except DuplicateRecordError as exc:
+                errors.append({"row": row_number, "reason": str(exc)})
                 continue
-            seen.add(record_id)
             item = {key: (value.strip() if isinstance(value, str) else value) for key, value in row.items()}
             item["record_id"] = record_id
             item["monitoring_date"] = date.fromisoformat(item["monitoring_date"].strip()).isoformat()

@@ -204,3 +204,54 @@ class PipelineStageLog(db.Model):
     duration_ms = db.Column(db.Integer, nullable=False, default=0)
 
     run = db.relationship("PipelineRun", back_populates="stage_logs")
+
+
+class ProcessedMonitoringRecord(db.Model):
+    __tablename__ = "processed_monitoring_records"
+
+    id = db.Column(db.Integer, primary_key=True)
+    run_id = db.Column(db.Integer, db.ForeignKey("pipeline_runs.id"), nullable=False, index=True)
+    source_record_id = db.Column(db.String(100), nullable=False)
+    planted = db.Column(db.Integer, nullable=False)
+    alive = db.Column(db.Integer, nullable=False)
+    dead = db.Column(db.Integer, nullable=False)
+    missing = db.Column(db.Integer, nullable=False)
+    monitoring_date = db.Column(db.Date, nullable=False)
+    species = db.Column(db.String(150))
+    site = db.Column(db.String(150))
+    municipality = db.Column(db.String(100))
+    province = db.Column(db.String(100))
+    latitude = db.Column(db.Float)
+    longitude = db.Column(db.Float)
+    survival_rate = db.Column(db.Float, nullable=False)
+    status = db.Column(db.String(30), nullable=False)
+
+    __table_args__ = (
+        db.UniqueConstraint("run_id", "source_record_id", name="uq_processed_record_per_run"),
+        db.CheckConstraint("planted >= 0", name="ck_processed_planted_nonnegative"),
+        db.CheckConstraint("alive >= 0", name="ck_processed_alive_nonnegative"),
+        db.CheckConstraint("dead >= 0", name="ck_processed_dead_nonnegative"),
+        db.CheckConstraint("missing >= 0", name="ck_processed_missing_nonnegative"),
+    )
+
+    run = db.relationship("PipelineRun")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "run_id": self.run_id,
+            "record_id": self.source_record_id,
+            "planted": self.planted,
+            "alive": self.alive,
+            "dead": self.dead,
+            "missing": self.missing,
+            "monitoring_date": self.monitoring_date.isoformat(),
+            "species": self.species,
+            "site": self.site,
+            "municipality": self.municipality,
+            "province": self.province,
+            "latitude": self.latitude,
+            "longitude": self.longitude,
+            "survival_rate": self.survival_rate,
+            "status": self.status,
+        }

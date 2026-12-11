@@ -4,9 +4,14 @@
   const token = localStorage.getItem("cs26_token");
   let user = null;
   try { user = JSON.parse(localStorage.getItem("cs26_user")); } catch (_) {}
-  if (!token) {
+  const publicPages = ["/architecture", "/compare"];
+  if (!token && !publicPages.includes(window.location.pathname)) {
     window.location.replace("/login");
     return;
+  }
+  if (!token) {
+    document.body.classList.add("public-project-page");
+    document.getElementById("public-login").hidden = false;
   }
 
   const content = document.getElementById("page-content");
@@ -124,7 +129,7 @@
 
   async function render() {
     let page = window.location.pathname.replace(/^\//, "") || "dashboard";
-    const adminPages = ["users", "pipeline", "architecture", "compare", "contributors"];
+    const adminPages = ["users", "pipeline", "contributors"];
     if (adminPages.includes(page) && user?.role !== "admin") {
       history.replaceState({}, "", "/dashboard");
       page = "dashboard";
@@ -499,13 +504,13 @@
       <section class="panel">
         <div class="panel-header"><h3>Real data flow</h3></div>
         <pre class="mermaid">flowchart LR
-  A[Acquire: CSV + external API] --> B[Validate]
-  B -->|valid| C[Clean]
-  B -->|invalid| X[Error log]
-  C --> D[Process: survival rate]
-  D --> E[(SQLite)]
-  E --> F[REST API /api]
-  F --> G[Dashboard charts]</pre>
+  A[Acquire: monitoring CSV] --> B[Validate]
+  B -->|valid rows| C[Clean and deduplicate]
+  B -->|invalid rows| X[Rejected rows and run log]
+  C --> D[Process: survival rate and classification]
+  D --> E[(SQLite: processed records and stage logs)]
+  E --> F[REST API and reports]
+  F --> G[Pipeline page and dashboard]</pre>
       </section>
       <section class="panel" id="pipeline-run-panel"><div class="loading-state"><div class="spinner"></div><p>Loading last pipeline run…</p></div></section>`;
 
@@ -554,13 +559,6 @@
 
   async function renderContributors() {
     const contributors = [
-      {
-        name:"IAN GEOFREY SANGALANG",
-        handle:"@Geo-1818",
-        initials:"IS",
-        role:"Backend & Architecture",
-        participation:"Led backend development, architecture, database design, pipeline, REST API, security, and testing."
-      },
       {
         name:"HEART CABREZA LAROYA",
         handle:"GitHub username not listed",

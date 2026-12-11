@@ -2,8 +2,16 @@ test_crud_404_403_and_conflict (test_api.APITestCase.test_crud_404_403_and_confl
 test_login_health_and_error_format (test_api.APITestCase.test_login_health_and_error_format) ... ok
 test_monitoring_validation_and_creation (test_api.APITestCase.test_monitoring_validation_and_creation) ... ok
 test_registration_and_delete_status (test_api.APITestCase.test_registration_and_delete_status) ... ok
+test_contributors_frontend_includes_estifanie (test_frontend.FrontendTestCase.test_contributors_frontend_includes_estifanie) ... C:\Users\Admin\Desktop\ELEC CASE STUDIES\ELEC4-Study\tests\test_frontend.py:49: ResourceWarning: unclosed file <_io.BufferedReader name='C:\\Users\\Admin\\Desktop\\ELEC CASE STUDIES\\ELEC4-Study\\app\\static/js/app.js'>
+  app_js = self.client.get("/static/js/app.js").data
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
 test_frontend_routes_render (test_frontend.FrontendTestCase.test_frontend_routes_render) ... ok
-test_member_navigation_excludes_user_management (test_frontend.FrontendTestCase.test_member_navigation_excludes_user_management) ... C:\Users\Admin\Desktop\ELEC CASE STUDIES\ELEC4-Study\tests\test_frontend.py:39: ResourceWarning: unclosed file <_io.BufferedReader name='C:\\Users\\Admin\\Desktop\\ELEC CASE STUDIES\\ELEC4-Study\\app\\static/js/app.js'>
+test_glassmorphism_styles_are_available (test_frontend.FrontendTestCase.test_glassmorphism_styles_are_available) ... C:\Users\Admin\Desktop\ELEC CASE STUDIES\ELEC4-Study\tests\test_frontend.py:54: ResourceWarning: unclosed file <_io.BufferedReader name='C:\\Users\\Admin\\Desktop\\ELEC CASE STUDIES\\ELEC4-Study\\app\\static/css/app.css'>
+  css = self.client.get("/static/css/app.css").data
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_member_navigation_excludes_admin_pages (test_frontend.FrontendTestCase.test_member_navigation_excludes_admin_pages) ... C:\Users\Admin\Desktop\ELEC CASE STUDIES\ELEC4-Study\tests\test_frontend.py:40: ResourceWarning: unclosed file <_io.BufferedReader name='C:\\Users\\Admin\\Desktop\\ELEC CASE STUDIES\\ELEC4-Study\\app\\static/js/app.js'>
   app_js = self.client.get("/static/js/app.js").data
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ok
@@ -20,6 +28,7 @@ ok
 test_acquire_positive_negative_boundary (test_pipeline.PipelineTestCase.test_acquire_positive_negative_boundary) ... ok
 test_clean_and_process (test_pipeline.PipelineTestCase.test_clean_and_process) ... ok
 test_custom_exceptions (test_pipeline.PipelineTestCase.test_custom_exceptions) ... ok
+test_pipeline_run_persists_processed_records_and_stage_logs (test_pipeline.PipelineTestCase.test_pipeline_run_persists_processed_records_and_stage_logs) ... ok
 test_stage_result_and_polymorphism (test_pipeline.PipelineTestCase.test_stage_result_and_polymorphism) ... ok
 test_store_and_serve (test_pipeline.PipelineTestCase.test_store_and_serve) ... ok
 test_validate_positive_negative_boundary (test_pipeline.PipelineTestCase.test_validate_positive_negative_boundary) ... ok
@@ -35,7 +44,7 @@ test_survival_calculation (test_services.ServiceTestCase.test_survival_calculati
 test_validation_helpers (test_services.ServiceTestCase.test_validation_helpers) ... ok
 
 ----------------------------------------------------------------------
-Ran 23 tests in 21.657s
+Ran 26 tests in 39.883s
 
 OK
-<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000020DBD565300>
+<sys>:0: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x0000019FB7D02A70>

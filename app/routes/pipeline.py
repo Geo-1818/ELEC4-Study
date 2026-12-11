@@ -2,7 +2,7 @@ import os
 import json
 from flask import Blueprint, request
 from flask_jwt_extended import get_jwt, jwt_required
-from app.models import PipelineRun
+from app.models import PipelineRun, ProcessedMonitoringRecord
 from app.utils.responses import error, success
 from pipeline.run import run_pipeline
 
@@ -51,6 +51,22 @@ def runs():
             "duration_ms": stage.duration_ms,
         } for stage in row.stage_logs],
     } for row in rows])
+
+
+@pipeline_bp.get("/records")
+@jwt_required()
+def processed_records():
+    query = ProcessedMonitoringRecord.query.order_by(ProcessedMonitoringRecord.id.desc())
+    run_id = request.args.get("run_id")
+    if run_id is not None:
+        try:
+            run_id = int(run_id)
+            if run_id < 1:
+                raise ValueError
+        except ValueError:
+            return error("run_id must be a positive integer", 400)
+        query = query.filter_by(run_id=run_id)
+    return success([record.to_dict() for record in query.limit(100).all()])
 
 
 @pipeline_bp.get("/runs/latest")
