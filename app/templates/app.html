@@ -6,9 +6,9 @@
   <title>TreeTrack · CS-26</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIINfQ3ynh1G4JY6cPnyNl7xI6rj5fD3WfA=" crossorigin="">
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
-<body class="app-body">
+<body class="app-body{% if public_project_initial %} public-project-initial{% endif %}">
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <div class="brand-mark" aria-hidden="true">T</div>
@@ -28,9 +28,6 @@
       <a href="/analytics" data-page="analytics"><span>▥</span>Analytics & Reports</a>
       <a href="/map" data-page="map"><span>◎</span>Site Map</a>
       <a href="/users" data-page="users" class="admin-only" hidden><span>♟</span>User Management</a>
-      <a href="/pipeline" data-page="pipeline" class="admin-only" hidden><span>⟳</span>Pipeline</a>
-      <a href="/architecture" data-page="architecture" class="admin-only" hidden><span>⌘</span>Architecture</a>
-      <a href="/compare" data-page="compare" class="admin-only" hidden><span>≡</span>Slop vs Engineered</a>
       <a href="/contributors" data-page="contributors" class="admin-only" hidden><span>♙</span>Contributors</a>
     </nav>
     <div class="sidebar-footer">
@@ -49,7 +46,7 @@
       <button class="icon-button menu-button" id="menu-button" aria-label="Open navigation">☰</button>
       <div>
         <p class="topbar-context">CS-26 Tree Planting Program</p>
-        <h1 id="page-title">Dashboard</h1>
+        <h1 id="page-title">{{ initial_page_title }}</h1>
       </div>
       <a class="button button-secondary" id="public-login" href="/login" hidden>Sign in</a>
       <button class="button button-secondary" id="print-button" type="button" hidden>Print report</button>

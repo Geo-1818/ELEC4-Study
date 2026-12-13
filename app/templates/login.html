@@ -12,7 +12,14 @@
       <div class="brand-mark" aria-hidden="true">T</div>
       <p class="eyebrow">ELEC 4 · CS-26</p>
       <h1>Tree Planting<br>Monitoring</h1>
-      <p>Track planting programs, seedlings, survival, and field reports from one workspace.</p>
+      <p class="login-description">Track planting programs, seedlings, survival, and field reports from one workspace.</p>
+      <section class="login-projects" aria-label="Project pages">
+        <p class="eyebrow">Explore the project</p>
+        <a class="button button-secondary" href="/pipeline">Open Pipeline</a>
+        <a class="button button-secondary" href="/architecture">System Architecture</a>
+        <a class="button button-secondary" href="/compare">AI Slop vs. Engineered</a>
+        <p class="login-projects-note">Open the pipeline without signing in. Administrators can run it.</p>
+      </section>
     </section>
 
     <section class="login-card" aria-labelledby="login-title">
@@ -44,12 +51,6 @@
       </form>
       <button class="button button-secondary button-full" type="button" id="auth-mode">Create a member account</button>
       <p class="login-help">Use an account provided by the project administrator.</p>
-      <section class="login-explore" aria-label="Project pages">
-        <p class="eyebrow">Explore the project</p>
-        <a class="button button-secondary login-explore-link" href="/architecture">System Architecture</a>
-        <a class="button button-secondary login-explore-link" href="/compare">AI Slop vs. Engineered</a>
-        <p class="login-help">No sign-in required to explore these pages.</p>
-      </section>
     </section>
   </main>
   <script src="{{ url_for('static', filename='js/login.js') }}" defer></script>

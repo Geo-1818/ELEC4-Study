@@ -15,7 +15,11 @@ button { cursor:pointer; }
 .brand-mark { width:44px;height:44px;border-radius:12px;background:var(--green-700);color:white;display:grid;place-items:center;font-family:Georgia,serif;font-size:25px;font-weight:700; }
 .login-brand .brand-mark { margin-bottom:32px; }
 .login-brand h1 { margin:8px 0 18px;font-family:Georgia,"Times New Roman",serif;font-size:clamp(42px,6vw,72px);line-height:.98; }
-.login-brand p:last-child { max-width:520px;line-height:1.7;color:#cddbd3; }
+.login-brand .login-description { max-width:520px;line-height:1.7;color:#cddbd3; }
+.login-projects { display:grid;gap:8px;width:min(320px,100%);margin-top:28px; }
+.login-projects .eyebrow { margin-bottom:2px;color:#a7c8b6; }
+.login-projects .button { display:block;text-align:center;text-decoration:none; }
+.login-projects-note { margin:2px 0 0;color:#cddbd3;font-size:.78rem;line-height:1.5; }
 .eyebrow { margin:0;text-transform:uppercase;letter-spacing:.16em;font-size:.72rem;font-weight:800;color:var(--green-700); }
 .login-brand .eyebrow { color:#a7c8b6; }
 .login-card { width:min(440px,calc(100% - 64px));margin:auto;background:white;border-radius:18px;padding:44px;box-shadow:var(--shadow); }
@@ -35,14 +39,14 @@ button { cursor:pointer; }
 .button-full { width:100%;margin-top:6px;padding:12px; }
 .button:disabled { opacity:.65;cursor:not-allowed; }
 .login-help { text-align:center;color:var(--muted);font-size:.78rem;margin:18px 0 0; }
-.login-explore { display:grid;gap:8px;margin-top:24px;padding-top:20px;border-top:1px solid var(--border); }
-.login-explore .eyebrow { text-align:center;margin-bottom:2px; }
-.login-explore-link { display:block;text-align:center;text-decoration:none; }
-.login-explore .login-help { margin:2px 0 0; }
 .public-project-page .sidebar,
-.public-project-page .sidebar-backdrop { display:none!important; }
-.public-project-page .app-main { margin-left:0;width:100%; }
-.public-project-page .menu-button { display:none!important; }
+.public-project-page .sidebar-backdrop,
+.public-project-initial .sidebar,
+.public-project-initial .sidebar-backdrop { display:none!important; }
+.public-project-page .app-main,
+.public-project-initial .app-main { margin-left:0;width:100%; }
+.public-project-page .menu-button,
+.public-project-initial .menu-button { display:none!important; }
 .public-project-page .topbar { padding-left:clamp(18px,4vw,48px); }
 .public-project-page .page-content { max-width:1100px; }
 .public-project-page #public-login { margin-left:auto; }
@@ -90,6 +94,9 @@ button { cursor:pointer; }
 .stat-card-note { display:block;margin-top:8px;color:var(--muted);font-size:.72rem; }
 .stat-icon { width:34px;height:34px;border-radius:9px;background:var(--green-100);color:var(--green-700);display:grid;place-items:center; }
 .dashboard-grid { display:grid;grid-template-columns:1.55fr 1fr;gap:14px; }
+.dashboard-tools-panel { margin-top:14px; }
+.dashboard-tool-buttons { display:flex;flex-wrap:wrap;gap:8px; }
+.dashboard-tool-buttons a { text-decoration:none; }
 .panel { background:white;border:1px solid var(--border);border-radius:12px;padding:18px; }
 .panel-header { display:flex;justify-content:space-between;align-items:center;margin-bottom:14px; }
 .panel-header h3 { margin:0;font-size:.95rem; }
@@ -177,7 +184,7 @@ tr:last-child td { border-bottom:0; }
   .login-layout { grid-template-columns:1fr; }
   .login-brand { min-height:230px;padding:36px; }
   .login-brand h1 { font-size:42px; }
-  .login-brand p:last-child { display:none; }
+  .login-brand .login-description { display:none; }
   .login-card { width:min(440px,calc(100% - 32px));margin:-24px auto 32px;padding:32px 24px;z-index:2; }
   .sidebar { transform:translateX(-100%);transition:transform .2s; }
   .sidebar.open { transform:translateX(0); }

@@ -4,7 +4,7 @@
   const token = localStorage.getItem("cs26_token");
   let user = null;
   try { user = JSON.parse(localStorage.getItem("cs26_user")); } catch (_) {}
-  const publicPages = ["/architecture", "/compare"];
+  const publicPages = ["/architecture", "/compare", "/pipeline"];
   if (!token && !publicPages.includes(window.location.pathname)) {
     window.location.replace("/login");
     return;
@@ -13,10 +13,12 @@
     document.body.classList.add("public-project-page");
     document.getElementById("public-login").hidden = false;
   }
+  document.body.classList.remove("public-project-initial");
 
   const content = document.getElementById("page-content");
   const pageTitle = document.getElementById("page-title");
   const printButton = document.getElementById("print-button");
+  let philippineLocationsPromise;
   const titles = {
     dashboard:"Dashboard", sites:"Planting Sites", activities:"Planting Activities",
     species:"Tree Species", seedlings:"Seedling Records", monitoring:"Survival Monitoring",
@@ -88,6 +90,46 @@
     return `<div class="table-panel"><div class="table-wrap"><table><thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
   }
 
+  async function loadPhilippineLocations() {
+    if (!philippineLocationsPromise) {
+      const fetchRows = async (path) => {
+        const response = await fetch(`https://psgc.cloud/api/${path}`, {headers:{Accept:"application/json"}});
+        if (!response.ok) throw new Error(`Location list request failed (${response.status}).`);
+        const payload = await response.json();
+        const rows = Array.isArray(payload) ? payload : payload.data;
+        if (!Array.isArray(rows)) throw new Error("Location service returned invalid data.");
+        return rows;
+      };
+
+      philippineLocationsPromise = Promise.all([
+        fetchRows("v2/provinces"),
+        fetchRows("v2/cities-municipalities")
+      ]).then(([rawProvinces, rawLocalities]) => {
+        const provinces = [
+          ...rawProvinces.map((province) => ({name:province.name,code:province.code})),
+          {name:"Metro Manila",code:"1300000000"},
+          {name:"Special Geographic Area (BARMM)",code:"1999900000"}
+        ].sort((a,b) => a.name.localeCompare(b.name));
+        const provinceNames = new Set(provinces.map((province) => province.name));
+        const municipalities = rawLocalities.filter((place) => place.type !== "SubMun").map((place) => {
+          let provinceName = place.province;
+          if (place.region === "National Capital Region (NCR)") provinceName = "Metro Manila";
+          else if (place.type === "SGU") provinceName = "Special Geographic Area (BARMM)";
+          else if (place.code === "0990101000") provinceName = "Basilan";
+          if (!provinceNames.has(provinceName)) {
+            throw new Error(`Could not match ${place.name} to a Philippine province.`);
+          }
+          return {name:place.name,province:provinceName};
+        }).sort((a,b) => a.name.localeCompare(b.name));
+        return {provinces,municipalities};
+      }).catch((error) => {
+        philippineLocationsPromise = null;
+        throw new Error(`Unable to load Philippine province and city/municipality options. ${error.message}`);
+      });
+    }
+    return philippineLocationsPromise;
+  }
+
   const sidebar = document.getElementById("sidebar");
   const backdrop = document.getElementById("sidebar-backdrop");
   function closeSidebar() {
@@ -129,7 +171,7 @@
 
   async function render() {
     let page = window.location.pathname.replace(/^\//, "") || "dashboard";
-    const adminPages = ["users", "pipeline", "contributors"];
+    const adminPages = ["users", "contributors"];
     if (adminPages.includes(page) && user?.role !== "admin") {
       history.replaceState({}, "", "/dashboard");
       page = "dashboard";
@@ -203,7 +245,15 @@
             </div>
           </div>
         </section>
-      </div>`;
+      </div>
+      <section class="panel dashboard-tools-panel">
+        <div class="panel-header"><h3>Project tools</h3></div>
+        <div class="dashboard-tool-buttons">
+          ${user?.role === "admin" ? '<a class="button button-secondary" href="/pipeline">Processing Pipeline</a>' : ""}
+          <a class="button button-secondary" href="/architecture">System Architecture</a>
+          <a class="button button-secondary" href="/compare">Slop vs Engineered</a>
+        </div>
+      </section>`;
   }
   function statCard(label, value, note, icon) {
     return `<article class="stat-card"><div class="stat-card-top"><div><span class="stat-card-label">${escapeHtml(label)}</span><strong class="stat-card-value">${typeof value === "number" ? number(value) : escapeHtml(value)}</strong></div><div class="stat-card-icon stat-icon">${escapeHtml(icon)}</div></div><span class="stat-card-note">${escapeHtml(note)}</span></article>`;
@@ -219,7 +269,7 @@
         ${field.type === "textarea"
           ? `<textarea id="field-${escapeHtml(field.name)}" name="${escapeHtml(field.name)}"${field.required ? " required" : ""}>${escapeHtml(field.value ?? "")}</textarea>`
           : field.options
-            ? `<select id="field-${escapeHtml(field.name)}" name="${escapeHtml(field.name)}"${field.required ? " required" : ""}><option value="">Select…</option>${field.options.map((option) => `<option value="${escapeHtml(option.value)}"${String(option.value) === String(field.value) ? " selected" : ""}>${escapeHtml(option.label)}</option>`).join("")}</select>`
+            ? `<select id="field-${escapeHtml(field.name)}" name="${escapeHtml(field.name)}"${field.required ? " required" : ""}${field.disabled ? " disabled" : ""}><option value="">${escapeHtml(field.placeholder || "Select…")}</option>${field.options.map((option) => `<option value="${escapeHtml(option.value)}"${String(option.value) === String(field.value) ? " selected" : ""}>${escapeHtml(option.label)}</option>`).join("")}</select>`
             : `<input id="field-${escapeHtml(field.name)}" name="${escapeHtml(field.name)}" type="${escapeHtml(field.type || "text")}" value="${escapeHtml(field.value ?? "")}"${field.required ? " required" : ""}${field.min !== undefined ? ` min="${escapeHtml(field.min)}"` : ""}>`
         }
         <span class="field-error"></span>
@@ -274,9 +324,10 @@
 
   function bindCrud(rows, kind) {
     const add = document.getElementById(`add-${kind}`);
-    if (add) add.addEventListener("click", () => openKindDialog(kind, null));
+    const showDialog = (record) => openKindDialog(kind, record).catch((error) => toast(error.message, "error"));
+    if (add) add.addEventListener("click", () => showDialog(null));
     content.querySelectorAll("[data-edit]").forEach((button) => button.addEventListener("click", () => {
-      openKindDialog(kind, rows.find((row) => row.id === Number(button.dataset.edit)));
+      showDialog(rows.find((row) => row.id === Number(button.dataset.edit)));
     }));
     content.querySelectorAll("[data-delete]").forEach((button) => button.addEventListener("click", async () => {
       if (!window.confirm("Delete this record? This may also remove related records.")) return;
@@ -289,14 +340,25 @@
   }
 
   async function openKindDialog(kind, existing) {
-    let fields, path, method, title;
+    let fields, path, method, title, siteLocations;
     if (kind === "site") {
+      siteLocations = await loadPhilippineLocations();
+      const provinceOptions = siteLocations.provinces.map((province) => ({value:province.name,label:province.name}));
+      if (existing?.province && !provinceOptions.some((option) => option.value === existing.province)) {
+        provinceOptions.unshift({value:existing.province,label:existing.province});
+      }
+      const municipalityOptions = siteLocations.municipalities
+        .filter((place) => place.province === existing?.province)
+        .map((place) => ({value:place.name,label:place.name}));
+      if (existing?.municipality && !municipalityOptions.some((option) => option.value === existing.municipality)) {
+        municipalityOptions.unshift({value:existing.municipality,label:existing.municipality});
+      }
       title = existing ? "Edit planting site" : "Add planting site";
       fields = [
         {name:"name",label:"Site name",required:true,value:existing?.name,full:true},
         {name:"address",label:"Address",value:existing?.address,full:true},
-        {name:"municipality",label:"Municipality",value:existing?.municipality},
-        {name:"province",label:"Province",value:existing?.province},
+        {name:"municipality",label:"Municipality / City",value:existing?.municipality,options:municipalityOptions,placeholder:existing?.province ? "Select a municipality or city…" : "Select a province first…",disabled:!existing?.province && !existing?.municipality},
+        {name:"province",label:"Province",value:existing?.province,options:provinceOptions,placeholder:"Select a province…"},
         {name:"latitude",label:"Latitude",type:"number",value:existing?.latitude},
         {name:"longitude",label:"Longitude",type:"number",value:existing?.longitude},
         {name:"area_hectares",label:"Area (hectares)",type:"number",value:existing?.area_hectares,full:true}
@@ -357,6 +419,26 @@
       toast(existing ? "Changes saved." : "Record created.");
       render();
     });
+    if (kind === "site") {
+      const provinceSelect = document.getElementById("field-province");
+      const municipalitySelect = document.getElementById("field-municipality");
+      const updateMunicipalities = (selectedValue = "") => {
+        const provinceName = provinceSelect.value;
+        const options = siteLocations.municipalities
+          .filter((place) => place.province === provinceName)
+          .map((place) => ({value:place.name,label:place.name}));
+        if (selectedValue && !options.some((option) => option.value === selectedValue)) {
+          options.unshift({value:selectedValue,label:selectedValue});
+        }
+        municipalitySelect.innerHTML =
+          `<option value="">${provinceName ? "Select a municipality or city…" : "Select a province first…"}</option>` +
+          options.map((option) => `<option value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</option>`).join("");
+        municipalitySelect.disabled = !provinceName && !selectedValue;
+        municipalitySelect.value = selectedValue;
+      };
+      updateMunicipalities(existing?.municipality || "");
+      provinceSelect.addEventListener("change", () => updateMunicipalities());
+    }
   }
 
   async function renderActivities() {
@@ -537,6 +619,11 @@
           button.textContent = "Run pipeline";
         }
       });
+    }
+    if (!token) {
+      document.getElementById("pipeline-run-panel").innerHTML =
+        '<p class="empty-state">Sign in to view run history. Administrators can run the pipeline.</p>';
+      return;
     }
     try {
       const run = await api("/api/pipeline/runs/latest");

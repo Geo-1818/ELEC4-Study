@@ -95,6 +95,7 @@ See [COURSE_TOPICS_MAP.md](COURSE_TOPICS_MAP.md) for file and function examples.
 |---|---|---|---|
 | Open-Meteo | https://open-meteo.com/ | Historical rainfall and temperature | No |
 | GBIF Species Match | https://api.gbif.org/v1/species/match | Match common names to scientific names | No |
+| PSGC Cloud | https://psgc.cloud/ | Current Philippine province and city/municipality options for planting sites (based on PSA PSGC) | No |
 
 ## 10. Installation and run
 
@@ -134,7 +135,7 @@ python -m scripts.seed
 - 20 seed users per role
 - 20 planting sites
 - 20 tree species
-- 20 planting activities
+- 20 realistic, fictional demonstration planting activities, clearly marked in their notes
 - 20 seedling records
 - 20 monitoring records
 - Test accounts: `admin` / `Admin123!`, `member` / `Member123!`

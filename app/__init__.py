@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from flask import Flask, render_template, send_from_directory
+from flask import Flask, render_template, request, send_from_directory
 from werkzeug.exceptions import HTTPException
 
 from app.extensions import db, jwt
@@ -44,7 +44,28 @@ def create_app(config_object=None):
     @app.get("/compare")
     @app.get("/contributors")
     def application():
-        return render_template("app.html")
+        page = request.path.strip("/") or "dashboard"
+        page_titles = {
+            "dashboard": "Dashboard",
+            "sites": "Planting Sites",
+            "activities": "Planting Activities",
+            "species": "Tree Species",
+            "seedlings": "Seedling Records",
+            "monitoring": "Survival Monitoring",
+            "analytics": "Analytics & Reports",
+            "map": "Interactive Site Map",
+            "users": "User Management",
+            "pipeline": "Processing Pipeline",
+            "architecture": "System Architecture",
+            "compare": "Slop vs Engineered",
+            "contributors": "Project Contributors",
+        }
+        public_project_page = page in {"pipeline", "architecture", "compare"}
+        return render_template(
+            "app.html",
+            initial_page_title=page_titles.get(page, "Dashboard"),
+            public_project_initial=public_project_page,
+        )
 
     @app.get("/login")
     def login_page():

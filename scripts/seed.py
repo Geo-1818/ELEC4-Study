@@ -22,6 +22,29 @@ SPECIES = [
     ("Bakawan", "Rhizophora mucronata"),
 ]
 
+DEMO_ACTIVITIES = [
+    ("Lingayen Gulf Mangrove Restoration", "Lingayen", "Demo scenario (fictional): Community volunteers planted bakawan along a coastal buffer and scheduled survival checks."),
+    ("Alaminos Estuary Mangrove Recovery", "Alaminos", "Demo scenario (fictional): The planting team restored mangrove cover near an estuary and recorded the area for follow-up monitoring."),
+    ("San Carlos Watershed Rehabilitation", "San Carlos", "Demo scenario (fictional): Native seedlings were planted in a watershed buffer with erosion-control follow-up."),
+    ("Dagupan Riverbank Greening Drive", "Dagupan", "Demo scenario (fictional): Volunteers established native shade trees along a riverbank to strengthen riparian cover."),
+    ("Urdaneta Agroforestry Demonstration", "Urdaneta", "Demo scenario (fictional): Farmers tested a mixed tree-and-crop layout along a community-managed field."),
+    ("Lingayen Coastal Buffer Replanting", "Lingayen", "Demo scenario (fictional): A second planting phase replaced gaps in a coastal windbreak and marked seedlings for survival checks."),
+    ("Alaminos Coastal Greenbelt Planting", "Alaminos", "Demo scenario (fictional): Local volunteers expanded a greenbelt with salt-tolerant native species."),
+    ("San Carlos Riparian Corridor Planting", "San Carlos", "Demo scenario (fictional): Tree seedlings were planted along a stream corridor with a maintenance visit planned after the rainy season."),
+    ("Dagupan Urban Greenbelt Tree Planting", "Dagupan", "Demo scenario (fictional): The activity added shade trees to a neighborhood greenbelt and logged the planting site for monitoring."),
+    ("Urdaneta Farm Boundary Tree Planting", "Urdaneta", "Demo scenario (fictional): Farmers planted mixed native trees along field boundaries to create shelter and improve tree cover."),
+    ("Lingayen Riverbank Native Tree Drive", "Lingayen", "Demo scenario (fictional): Community members planted native trees along a riverbank and recorded locations for later inspection."),
+    ("Alaminos Watershed Native Tree Drive", "Alaminos", "Demo scenario (fictional): Native tree seedlings were planted near a watershed area with a follow-up maintenance schedule."),
+    ("San Carlos Hillside Erosion Control Planting", "San Carlos", "Demo scenario (fictional): The planting focused on stabilizing a hillside using locally appropriate tree species."),
+    ("Dagupan Creekside Buffer Restoration", "Dagupan", "Demo scenario (fictional): Volunteers replanted a creekside buffer and noted the area for future survival surveys."),
+    ("Urdaneta Roadside Shade Tree Planting", "Urdaneta", "Demo scenario (fictional): Shade trees were planted along a community road with watering and maintenance visits planned."),
+    ("Lingayen Community Forest Enrichment", "Lingayen", "Demo scenario (fictional): Native seedlings were added to an existing community forest for canopy enrichment."),
+    ("Alaminos Community Nursery Outplanting", "Alaminos", "Demo scenario (fictional): Nursery-grown native seedlings were transferred to a restoration plot and tagged for monitoring."),
+    ("San Carlos Native Canopy Enrichment", "San Carlos", "Demo scenario (fictional): The team enriched an existing tree stand with native seedlings and documented its monitoring area."),
+    ("Dagupan Schoolyard Native Tree Drive", "Dagupan", "Demo scenario (fictional): Volunteers planted native shade trees on a school green space with a care schedule."),
+    ("Urdaneta Community Forest Enrichment", "Urdaneta", "Demo scenario (fictional): Community members added native tree seedlings to a forest plot and planned a survival check."),
+]
+
 
 def seed_database(reset=False, app=None):
     app = app or create_app()
@@ -79,22 +102,37 @@ def seed_database(reset=False, app=None):
                 i += 1
         db.session.flush()
 
-        sites = PlantingSite.query.limit(20).all()
+        sites = PlantingSite.query.order_by(PlantingSite.id).limit(20).all()
+        sites_by_municipality = {}
+        for site in sites:
+            sites_by_municipality.setdefault(site.municipality, []).append(site)
         species = TreeSpecies.query.limit(20).all()
-        if PlantingActivity.query.count() < 20:
-            i = 0
-            while PlantingActivity.query.count() < 20:
-                name = f"Community Planting Activity {i + 1}"
-                if not PlantingActivity.query.filter_by(name=name).first():
-                    db.session.add(PlantingActivity(
+        legacy_demo_note = "Made-up demonstration planting record."
+        demo_note_prefix = "Demo scenario (fictional):"
+        site_offsets = {}
+        for i, (name, municipality, notes) in enumerate(DEMO_ACTIVITIES):
+            activity = PlantingActivity.query.filter_by(name=name).first()
+            if activity and not (activity.notes or "").startswith(demo_note_prefix):
+                continue
+            if not activity:
+                legacy = PlantingActivity.query.filter_by(name=f"Community Planting Activity {i + 1}").first()
+                if legacy and legacy.notes == legacy_demo_note:
+                    activity = legacy
+                    activity.name = name
+                else:
+                    activity = PlantingActivity(
                         name=name,
-                        site_id=sites[i % len(sites)].id,
-                        planting_date=date(2025, 1, 1) + timedelta(days=i * 12),
                         created_by_id=admin.id,
-                        notes="Made-up demonstration planting record.",
-                    ))
-                    db.session.flush()
-                i += 1
+                    )
+                    db.session.add(activity)
+            activity.notes = notes
+            matching_sites = sites_by_municipality.get(municipality)
+            if not matching_sites:
+                raise ValueError(f"No demo planting site found in {municipality}.")
+            offset = site_offsets.get(municipality, 0)
+            activity.site_id = matching_sites[offset % len(matching_sites)].id
+            site_offsets[municipality] = offset + 1
+            activity.planting_date = date(2025, 1, 1) + timedelta(days=i * 12)
         db.session.flush()
 
         activities = PlantingActivity.query.limit(20).all()
@@ -144,7 +182,7 @@ def seed_database(reset=False, app=None):
                 i += 1
         db.session.commit()
         print_verification(app)
-        print("Seed complete: at least 20 users per role and 20+ core records.")
+        print("Seed complete: at least 20 users per role, core records, and 20 demo planting activities.")
 
 
 def print_verification(app):
@@ -155,6 +193,9 @@ def print_verification(app):
             ("planting_sites", PlantingSite.query.count()),
             ("tree_species", TreeSpecies.query.count()),
             ("planting_activities", PlantingActivity.query.count()),
+            ("planting_activities - demo", PlantingActivity.query.filter(
+                PlantingActivity.notes.like("Demo scenario (fictional):%")
+            ).count()),
             ("seedling_records", SeedlingRecord.query.count()),
             ("monitoring_records", MonitoringRecord.query.count()),
             ("pipeline_runs", __import__("app.models", fromlist=["PipelineRun"]).PipelineRun.query.count()),
