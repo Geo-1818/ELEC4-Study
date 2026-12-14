@@ -1,13 +1,19 @@
 from flask import Blueprint
-from flask_jwt_extended import jwt_required
+from flask_jwt_extended import get_jwt, jwt_required
 from sqlalchemy import func
 
 from app.extensions import db
 from app.models import MonitoringRecord, PlantingActivity, PlantingSite, SeedlingRecord, TreeSpecies
 from app.services.survival_service import calculate_survival_rate
-from app.utils.responses import success
+from app.utils.responses import error, success
 
 reports_bp = Blueprint("reports", __name__, url_prefix="/api/reports")
+
+
+def admin_required():
+    if get_jwt().get("role") != "admin":
+        return error("Administrator access required", 403)
+    return None
 
 
 @reports_bp.get("/dashboard")
@@ -51,6 +57,9 @@ def dashboard():
 @reports_bp.get("/survival-by-site")
 @jwt_required()
 def survival_by_site():
+    denied = admin_required()
+    if denied:
+        return denied
     rows = []
     for site in PlantingSite.query.order_by(PlantingSite.name).all():
         records = (
@@ -83,6 +92,9 @@ def survival_by_site():
 @reports_bp.get("/survival-by-species")
 @jwt_required()
 def survival_by_species():
+    denied = admin_required()
+    if denied:
+        return denied
     rows = []
     for species in TreeSpecies.query.order_by(TreeSpecies.name).all():
         records = SeedlingRecord.query.filter_by(species_id=species.id).all()

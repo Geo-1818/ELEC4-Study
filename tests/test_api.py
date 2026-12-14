@@ -97,6 +97,9 @@ class APITestCase(unittest.TestCase):
         self.assertEqual(self.client.get("/api/users", headers=member_headers).status_code, 403)
         self.assertEqual(self.client.get("/api/monitoring", headers=member_headers).status_code, 403)
         self.assertEqual(self.client.post("/api/monitoring", headers=member_headers, json={}).status_code, 403)
+        self.assertEqual(self.client.get("/api/reports/dashboard", headers=member_headers).status_code, 200)
+        self.assertEqual(self.client.get("/api/reports/survival-by-site", headers=member_headers).status_code, 403)
+        self.assertEqual(self.client.get("/api/reports/survival-by-species", headers=member_headers).status_code, 403)
         duplicate = self.client.post("/api/users", headers=self.headers, json={"name": "Duplicate", "username": "admin", "password": "Admin123!", "role": "admin"})
         self.assertEqual(duplicate.status_code, 409)
 

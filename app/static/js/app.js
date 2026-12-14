@@ -171,7 +171,7 @@
 
   async function render() {
     let page = window.location.pathname.replace(/^\//, "") || "dashboard";
-    const adminPages = ["users", "contributors", "monitoring"];
+    const adminPages = ["users", "contributors", "monitoring", "analytics"];
     if (adminPages.includes(page) && user?.role !== "admin") {
       history.replaceState({}, "", "/dashboard");
       page = "dashboard";
@@ -204,7 +204,7 @@
   async function renderDashboard() {
     const [dashboard, siteRows] = await Promise.all([
       api("/api/reports/dashboard"),
-      api("/api/reports/survival-by-site")
+      user?.role === "admin" ? api("/api/reports/survival-by-site") : Promise.resolve([])
     ]);
     const planted = Number(dashboard.seedlings_planted || 0);
     const alive = Number(dashboard.alive || 0);
@@ -227,7 +227,7 @@
         ${statCard("Accounted", accounted, "Alive + dead + missing", "◆")}
       </div>
       <div class="dashboard-grid">
-        <section class="panel">
+        ${user?.role === "admin" ? `<section class="panel">
           <div class="panel-header"><h3>Survival by planting site</h3><a href="/analytics">View report</a></div>
           <div class="bar-chart" aria-label="Survival rate chart">
             ${siteRows.length ? siteRows.map((row) => {
@@ -236,7 +236,7 @@
               return `<div class="bar-column" title="${escapeHtml(row.site_name)}: ${rate(value)}"><span class="bar-value">${value.toFixed(1)}%</span><div class="bar" style="height:${height}%"></div><span class="bar-label">${escapeHtml(row.site_name)}</span></div>`;
             }).join("") : `<p class="empty-state">No planting sites available.</p>`}
           </div>
-        </section>
+        </section>` : ""}
         <section class="panel">
           <div class="panel-header"><h3>Latest status</h3></div>
           <div class="donut-wrap">

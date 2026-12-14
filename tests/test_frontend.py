@@ -63,11 +63,13 @@ class FrontendTestCase(unittest.TestCase):
     def test_member_navigation_excludes_admin_pages(self):
         app_html = self.client.get("/").data
         app_js = self.client.get("/static/js/app.js").data
-        for page in ("users", "contributors", "monitoring"):
+        for page in ("users", "contributors", "monitoring", "analytics"):
             with self.subTest(page=page):
                 self.assertIn(f'data-page="{page}" class="admin-only" hidden'.encode(), app_html)
         self.assertIn(b'user?.role !== "admin"', app_js)
-        self.assertIn(b'const adminPages = ["users", "contributors", "monitoring"]', app_js)
+        self.assertIn(b'const adminPages = ["users", "contributors", "monitoring", "analytics"]', app_js)
+        self.assertIn(b'user?.role === "admin" ? api("/api/reports/survival-by-site") : Promise.resolve([])', app_js)
+        self.assertIn(b'user?.role === "admin" ? `<section class="panel">', app_js)
 
     def test_project_tools_are_on_dashboard_instead_of_sidebar(self):
         app_html = self.client.get("/").data
