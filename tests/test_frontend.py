@@ -52,6 +52,9 @@ class FrontendTestCase(unittest.TestCase):
         self.assertIn(b'fetchRows("v2/cities-municipalities")', app_js)
         self.assertIn(b'place.province === provinceName', app_js)
         self.assertIn(b'label:"Municipality / City"', app_js)
+        self.assertIn(b'name:"latitude",label:"Latitude",type:"number",step:"any"', app_js)
+        self.assertIn(b'name:"longitude",label:"Longitude",type:"number",step:"any"', app_js)
+        self.assertIn(b'field.step !== undefined ? ` step="${escapeHtml(field.step)}"` : ""', app_js)
 
     def test_leaflet_stylesheet_integrity_hash_matches_cdn_asset(self):
         app_html = self.client.get("/").data

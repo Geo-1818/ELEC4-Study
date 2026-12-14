@@ -62,6 +62,29 @@ class APITestCase(unittest.TestCase):
         deleted = self.client.delete(f"/api/sites/{created.get_json()['data']['id']}", headers=self.headers)
         self.assertEqual(deleted.status_code, 204)
 
+    def test_site_coordinates_preserve_decimal_precision(self):
+        latitude = 16.111111122121
+        longitude = 120.123456789012
+        created = self.client.post("/api/sites", headers=self.headers, json={
+            "name": "Precise Location",
+            "latitude": latitude,
+            "longitude": longitude,
+        })
+        self.assertEqual(created.status_code, 201)
+        site_id = created.get_json()["data"]["id"]
+        self.assertEqual(created.get_json()["data"]["latitude"], latitude)
+        self.assertEqual(created.get_json()["data"]["longitude"], longitude)
+
+        updated_latitude = 16.222222233232
+        updated_longitude = 120.234567890123
+        updated = self.client.put(f"/api/sites/{site_id}", headers=self.headers, json={
+            "latitude": updated_latitude,
+            "longitude": updated_longitude,
+        })
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.get_json()["data"]["latitude"], updated_latitude)
+        self.assertEqual(updated.get_json()["data"]["longitude"], updated_longitude)
+
     def test_monitoring_validation_and_creation(self):
         site = PlantingSite(name="Test Site", municipality="Lingayen")
         db.session.add(site)

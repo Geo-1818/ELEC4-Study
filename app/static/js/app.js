@@ -270,7 +270,7 @@
           ? `<textarea id="field-${escapeHtml(field.name)}" name="${escapeHtml(field.name)}"${field.required ? " required" : ""}>${escapeHtml(field.value ?? "")}</textarea>`
           : field.options
             ? `<select id="field-${escapeHtml(field.name)}" name="${escapeHtml(field.name)}"${field.required ? " required" : ""}${field.disabled ? " disabled" : ""}><option value="">${escapeHtml(field.placeholder || "Select…")}</option>${field.options.map((option) => `<option value="${escapeHtml(option.value)}"${String(option.value) === String(field.value) ? " selected" : ""}>${escapeHtml(option.label)}</option>`).join("")}</select>`
-            : `<input id="field-${escapeHtml(field.name)}" name="${escapeHtml(field.name)}" type="${escapeHtml(field.type || "text")}" value="${escapeHtml(field.value ?? "")}"${field.required ? " required" : ""}${field.min !== undefined ? ` min="${escapeHtml(field.min)}"` : ""}>`
+            : `<input id="field-${escapeHtml(field.name)}" name="${escapeHtml(field.name)}" type="${escapeHtml(field.type || "text")}" value="${escapeHtml(field.value ?? "")}"${field.required ? " required" : ""}${field.min !== undefined ? ` min="${escapeHtml(field.min)}"` : ""}${field.step !== undefined ? ` step="${escapeHtml(field.step)}"` : ""}>`
         }
         <span class="field-error"></span>
       </div>`).join("")}</div>
@@ -359,8 +359,8 @@
         {name:"address",label:"Address",value:existing?.address,full:true},
         {name:"municipality",label:"Municipality / City",value:existing?.municipality,options:municipalityOptions,placeholder:existing?.province ? "Select a municipality or city…" : "Select a province first…",disabled:!existing?.province && !existing?.municipality},
         {name:"province",label:"Province",value:existing?.province,options:provinceOptions,placeholder:"Select a province…"},
-        {name:"latitude",label:"Latitude",type:"number",value:existing?.latitude},
-        {name:"longitude",label:"Longitude",type:"number",value:existing?.longitude},
+        {name:"latitude",label:"Latitude",type:"number",step:"any",value:existing?.latitude},
+        {name:"longitude",label:"Longitude",type:"number",step:"any",value:existing?.longitude},
         {name:"area_hectares",label:"Area (hectares)",type:"number",value:existing?.area_hectares,full:true}
       ];
       path = existing ? `/api/sites/${existing.id}` : "/api/sites"; method = existing ? "PUT" : "POST";
