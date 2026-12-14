@@ -49,7 +49,7 @@
 
   async function api(path, options = {}) {
     const config = Object.assign({headers:{}}, options);
-    config.headers.Authorization = `Bearer ${token}`;
+    if (token) config.headers.Authorization = `Bearer ${token}`;
     if (config.body && typeof config.body !== "string") {
       config.headers["Content-Type"] = "application/json";
       config.body = JSON.stringify(config.body);
@@ -171,7 +171,7 @@
 
   async function render() {
     let page = window.location.pathname.replace(/^\//, "") || "dashboard";
-    const adminPages = ["users", "contributors"];
+    const adminPages = ["users", "contributors", "monitoring"];
     if (adminPages.includes(page) && user?.role !== "admin") {
       history.replaceState({}, "", "/dashboard");
       page = "dashboard";
@@ -620,20 +620,20 @@
         }
       });
     }
-    if (!token) {
-      document.getElementById("pipeline-run-panel").innerHTML =
-        '<p class="empty-state">Sign in to view run history. Administrators can run the pipeline.</p>';
-      return;
-    }
     try {
-      const run = await api("/api/pipeline/runs/latest");
-      const stages = run.stages || [];
-      const rejected = run.rejected || [];
+      const runs = await api("/api/pipeline/runs");
+      const latest = token ? await api("/api/pipeline/runs/latest") : null;
       document.getElementById("pipeline-run-panel").innerHTML = `
-        <div class="panel-header"><h3>Last run${run.id ? ` #${run.id}` : ""}</h3><span class="badge ${run.status === "done" ? "status-good" : "status-poor"}">${escapeHtml(run.status || "none")}</span></div>
-        ${stages.length ? tablePanel(["Stage","Status","Records in","Records out","Errors","Run time"], stages.map((stage) => `<tr><td><strong>${escapeHtml(stage.stage_name)}</strong></td><td><span class="badge">${escapeHtml(stage.status)}</span></td><td>${number(stage.records_in)}</td><td>${number(stage.records_out)}</td><td>${number(stage.error_count)}</td><td>${number(stage.duration_ms)} ms</td></tr>`).join("")) : '<p class="empty-state">No pipeline runs have been recorded.</p>'}
-        <div class="panel-header"><h3>Rejected rows</h3></div>
-        ${rejected.length ? tablePanel(["Row","Reason"], rejected.map((row) => `<tr><td>${number(row.row)}</td><td>${escapeHtml(row.reason)}</td></tr>`).join("")) : '<p class="empty-state">No rejected rows recorded.</p>'}`;
+        <div class="panel-header"><h3>Pipeline run history</h3><span class="muted">Most recent 20 runs</span></div>
+        ${runs.length ? runs.map((run) => `
+          <section class="pipeline-history-run">
+            <div class="panel-header"><h4>Run #${number(run.id)} · ${escapeHtml(run.started_at ? new Date(run.started_at).toLocaleString() : "Date unavailable")}</h4><span class="badge ${run.status === "done" ? "status-good" : "status-poor"}">${escapeHtml(run.status || "unknown")}</span></div>
+            <p class="muted">${number(run.rejected_count)} rejected rows</p>
+            ${run.stages.length ? tablePanel(["Stage","Status","Records in","Records out","Errors","Run time"], run.stages.map((stage) => `<tr><td><strong>${escapeHtml(stage.stage_name)}</strong></td><td><span class="badge">${escapeHtml(stage.status)}</span></td><td>${number(stage.records_in)}</td><td>${number(stage.records_out)}</td><td>${number(stage.error_count)}</td><td>${number(stage.duration_ms)} ms</td></tr>`).join("")) : '<p class="empty-state">No stage details recorded.</p>'}
+          </section>`).join("") : '<p class="empty-state">No pipeline runs have been recorded.</p>'}
+        ${latest ? `
+          <div class="panel-header"><h3>Rejected rows from latest run</h3></div>
+          ${latest.rejected.length ? tablePanel(["Row","Reason"], latest.rejected.map((row) => `<tr><td>${number(row.row)}</td><td>${escapeHtml(row.reason)}</td></tr>`).join("")) : '<p class="empty-state">No rejected rows recorded.</p>'}` : ""}`;
     } catch (error) {
       document.getElementById("pipeline-run-panel").innerHTML = `<div class="alert alert-error">${escapeHtml(error.message)}</div>`;
     }
@@ -651,17 +651,24 @@
     const contributors = [
       {
         name:"HEART CABREZA LAROYA",
-        handle:"GitHub username not listed",
+        handle:"@23ln5400ms-cmd",
         initials:"HL",
         role:"Frontend & Documentation",
         participation:"Contributed to frontend implementation, UI/UX, responsive design, frontend testing, and documentation."
       },
       {
         name:"ESTIFANIE FERNANDO",
-        handle:"GitHub username not listed",
+        handle:"@httpaniii",
         initials:"EF",
         role:"Frontend Participation",
         participation:"Participation in the frontend work and project contributor record."
+      },
+      {
+        name:"IAN GEOFREY SANGALANG",
+        handle:"@Geo-1818",
+        initials:"G",
+        role:"Backend Development",
+        participation:"Led most backend work, including API routes, database integration, the processing pipeline, external services, and deployment."
       }
     ];
 

@@ -63,11 +63,11 @@ class FrontendTestCase(unittest.TestCase):
     def test_member_navigation_excludes_admin_pages(self):
         app_html = self.client.get("/").data
         app_js = self.client.get("/static/js/app.js").data
-        for page in ("users", "contributors"):
+        for page in ("users", "contributors", "monitoring"):
             with self.subTest(page=page):
                 self.assertIn(f'data-page="{page}" class="admin-only" hidden'.encode(), app_html)
         self.assertIn(b'user?.role !== "admin"', app_js)
-        self.assertIn(b'const adminPages = ["users", "contributors"]', app_js)
+        self.assertIn(b'const adminPages = ["users", "contributors", "monitoring"]', app_js)
 
     def test_project_tools_are_on_dashboard_instead_of_sidebar(self):
         app_html = self.client.get("/").data
@@ -82,6 +82,7 @@ class FrontendTestCase(unittest.TestCase):
         login_html = self.client.get("/login").data
         self.assertIn(b'href="/pipeline"', login_html)
         self.assertIn(b'class="login-projects"', login_html)
+        self.assertNotIn(b"Open the pipeline without signing in. Administrators can run it.", login_html)
         self.assertNotIn(b'class="login-explore"', login_html)
         for path, label in ((b"/architecture", b"System Architecture"), (b"/compare", b"AI Slop vs. Engineered")):
             with self.subTest(path=path):
@@ -90,13 +91,18 @@ class FrontendTestCase(unittest.TestCase):
         app_js = self.client.get("/static/js/app.js").data
         self.assertIn(b'const publicPages = ["/architecture", "/compare", "/pipeline"]', app_js)
         self.assertIn(b'public-project-page', app_js)
-        self.assertIn(b'Sign in to view run history. Administrators can run the pipeline.', app_js)
+        self.assertIn(b'Pipeline run history', app_js)
 
-    def test_contributors_frontend_includes_estifanie(self):
+    def test_contributors_frontend_includes_team_members(self):
         app_html = self.client.get("/").data
         app_js = self.client.get("/static/js/app.js").data
         self.assertIn(b'data-page="contributors"', app_html)
         self.assertIn(b'ESTIFANIE FERNANDO', app_js)
+        self.assertIn(b'handle:"@23ln5400ms-cmd"', app_js)
+        self.assertIn(b'handle:"@httpaniii"', app_js)
+        self.assertIn(b'name:"IAN GEOFREY SANGALANG"', app_js)
+        self.assertIn(b'handle:"@Geo-1818"', app_js)
+        self.assertIn(b'role:"Backend Development"', app_js)
 
     def test_glassmorphism_styles_are_available(self):
         css = self.client.get("/static/css/app.css").data

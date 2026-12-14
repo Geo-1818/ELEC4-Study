@@ -1,5 +1,5 @@
 from flask import Blueprint, request
-from flask_jwt_extended import get_jwt_identity, jwt_required
+from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 
 from app.extensions import db
 from app.models import (
@@ -30,6 +30,12 @@ def paginated(query):
     except ValueError:
         raise ValueError("page and per_page must be integers")
     return query.limit(per_page).offset((page - 1) * per_page).all()
+
+
+def monitoring_admin_only():
+    if get_jwt().get("role") != "admin":
+        return error("Administrator access required", 403)
+    return None
 
 
 @crud_bp.get("/sites")
@@ -334,6 +340,9 @@ def delete_seedling(record_id):
 @crud_bp.get("/monitoring")
 @jwt_required()
 def list_monitoring():
+    denied = monitoring_admin_only()
+    if denied:
+        return denied
     try:
         records = paginated(MonitoringRecord.query.order_by(MonitoringRecord.monitoring_date.desc()))
     except ValueError as exc:
@@ -344,6 +353,9 @@ def list_monitoring():
 @crud_bp.post("/monitoring")
 @jwt_required()
 def create_monitoring():
+    denied = monitoring_admin_only()
+    if denied:
+        return denied
     try:
         data = required_json()
         seedling_record_id = integer(data, "seedling_record_id", 1)
@@ -379,6 +391,9 @@ def create_monitoring():
 @crud_bp.get("/monitoring/<int:record_id>")
 @jwt_required()
 def get_monitoring(record_id):
+    denied = monitoring_admin_only()
+    if denied:
+        return denied
     record = db.session.get(MonitoringRecord, record_id)
     if not record:
         return error("Monitoring record not found", 404)
@@ -388,6 +403,9 @@ def get_monitoring(record_id):
 @crud_bp.put("/monitoring/<int:record_id>")
 @jwt_required()
 def update_monitoring(record_id):
+    denied = monitoring_admin_only()
+    if denied:
+        return denied
     record = db.session.get(MonitoringRecord, record_id)
     if not record:
         return error("Monitoring record not found", 404)
@@ -424,6 +442,9 @@ def update_monitoring(record_id):
 @crud_bp.delete("/monitoring/<int:record_id>")
 @jwt_required()
 def delete_monitoring(record_id):
+    denied = monitoring_admin_only()
+    if denied:
+        return denied
     record = db.session.get(MonitoringRecord, record_id)
     if not record:
         return error("Monitoring record not found", 404)

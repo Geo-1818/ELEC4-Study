@@ -32,7 +32,6 @@ def run():
 
 
 @pipeline_bp.get("/runs")
-@jwt_required()
 def runs():
     rows = PipelineRun.query.order_by(PipelineRun.started_at.desc()).limit(20).all()
     return success([{
@@ -40,7 +39,6 @@ def runs():
         "started_at": row.started_at.isoformat() if row.started_at else None,
         "completed_at": row.completed_at.isoformat() if row.completed_at else None,
         "status": row.status,
-        "source": row.source,
         "rejected_count": row.rejected_count,
         "stages": [{
             "stage_name": stage.stage_name,

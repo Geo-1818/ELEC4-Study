@@ -95,6 +95,8 @@ class APITestCase(unittest.TestCase):
         login = self.client.post("/api/auth/login", json={"username": "member", "password": "Member123!"})
         member_headers = {"Authorization": f"Bearer {login.get_json()['data']['access_token']}"}
         self.assertEqual(self.client.get("/api/users", headers=member_headers).status_code, 403)
+        self.assertEqual(self.client.get("/api/monitoring", headers=member_headers).status_code, 403)
+        self.assertEqual(self.client.post("/api/monitoring", headers=member_headers, json={}).status_code, 403)
         duplicate = self.client.post("/api/users", headers=self.headers, json={"name": "Duplicate", "username": "admin", "password": "Admin123!", "role": "admin"})
         self.assertEqual(duplicate.status_code, 409)
 

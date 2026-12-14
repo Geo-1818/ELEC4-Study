@@ -19,7 +19,6 @@ button { cursor:pointer; }
 .login-projects { display:grid;gap:8px;width:min(320px,100%);margin-top:28px; }
 .login-projects .eyebrow { margin-bottom:2px;color:#a7c8b6; }
 .login-projects .button { display:block;text-align:center;text-decoration:none; }
-.login-projects-note { margin:2px 0 0;color:#cddbd3;font-size:.78rem;line-height:1.5; }
 .eyebrow { margin:0;text-transform:uppercase;letter-spacing:.16em;font-size:.72rem;font-weight:800;color:var(--green-700); }
 .login-brand .eyebrow { color:#a7c8b6; }
 .login-card { width:min(440px,calc(100% - 64px));margin:auto;background:white;border-radius:18px;padding:44px;box-shadow:var(--shadow); }
@@ -100,6 +99,9 @@ button { cursor:pointer; }
 .panel { background:white;border:1px solid var(--border);border-radius:12px;padding:18px; }
 .panel-header { display:flex;justify-content:space-between;align-items:center;margin-bottom:14px; }
 .panel-header h3 { margin:0;font-size:.95rem; }
+.panel-header h4 { margin:0;font-size:.9rem; }
+.pipeline-history-run + .pipeline-history-run { margin-top:20px;padding-top:16px;border-top:1px solid var(--border); }
+.pipeline-history-run .muted { color:var(--muted);font-size:.82rem; }
 .panel-header a { color:var(--green-700);font-size:.78rem;font-weight:800;text-decoration:none; }
 .chart { min-height:230px;position:relative; }
 .bar-chart { height:220px;display:flex;align-items:flex-end;gap:12px;padding:16px 8px 26px;border-bottom:1px solid var(--border); }

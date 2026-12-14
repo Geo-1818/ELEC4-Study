@@ -75,15 +75,21 @@ See [COURSE_TOPICS_MAP.md](COURSE_TOPICS_MAP.md) for file and function examples.
 |---|---|---|---|---|---|
 | POST | `/api/auth/login` | Authenticate | `{username,password}` | `{data:{access_token,user}}` | Public |
 | GET | `/api/health` | Health check | None | `{status:"ok"}` | Public |
-| GET | `/api/sites`, `/api/activities`, `/api/species`, `/api/seedlings`, `/api/monitoring` | List core records | Optional `page`, `per_page` for core CRUD lists | `{data:[...]}` | Authenticated |
-| GET | `/api/sites/<id>`, `/api/activities/<id>`, `/api/species/<id>`, `/api/seedlings/<id>`, `/api/monitoring/<id>` | Get one core record | None | `{data:{...}}` | Authenticated |
-| POST | `/api/sites`, `/api/activities`, `/api/species`, `/api/seedlings`, `/api/monitoring` | Create core record | Resource-specific JSON fields | `{data:{...}}`, 201 | Authenticated |
-| PUT | `/api/sites/<id>`, `/api/activities/<id>`, `/api/species/<id>`, `/api/seedlings/<id>`, `/api/monitoring/<id>` | Update core record | Resource-specific JSON fields | `{data:{...}}`, 200 | Authenticated |
-| DELETE | `/api/sites/<id>`, `/api/activities/<id>`, `/api/species/<id>`, `/api/seedlings/<id>`, `/api/monitoring/<id>` | Delete core record | None | Empty body, 204 | Authenticated |
+| GET | `/api/sites`, `/api/activities`, `/api/species`, `/api/seedlings` | List core records | Optional `page`, `per_page` for core CRUD lists | `{data:[...]}` | Authenticated |
+| GET | `/api/monitoring` | List monitoring records | Optional `page`, `per_page` | `{data:[...]}` | Administrator |
+| GET | `/api/sites/<id>`, `/api/activities/<id>`, `/api/species/<id>`, `/api/seedlings/<id>` | Get one core record | None | `{data:{...}}` | Authenticated |
+| GET | `/api/monitoring/<id>` | Get one monitoring record | None | `{data:{...}}` | Administrator |
+| POST | `/api/sites`, `/api/activities`, `/api/species`, `/api/seedlings` | Create core record | Resource-specific JSON fields | `{data:{...}}`, 201 | Authenticated |
+| POST | `/api/monitoring` | Create monitoring record | Monitoring-specific JSON fields | `{data:{...}}`, 201 | Administrator |
+| PUT | `/api/sites/<id>`, `/api/activities/<id>`, `/api/species/<id>`, `/api/seedlings/<id>` | Update core record | Resource-specific JSON fields | `{data:{...}}`, 200 | Authenticated |
+| PUT | `/api/monitoring/<id>` | Update monitoring record | Monitoring-specific JSON fields | `{data:{...}}`, 200 | Administrator |
+| DELETE | `/api/sites/<id>`, `/api/activities/<id>`, `/api/species/<id>`, `/api/seedlings/<id>` | Delete core record | None | Empty body, 204 | Authenticated |
+| DELETE | `/api/monitoring/<id>` | Delete monitoring record | None | Empty body, 204 | Administrator |
 | POST | `/api/auth/register` | Register a member account | `{name,username,password}` | `{data:{access_token,user}}`, 201 | Public |
 | GET | `/api/reports/dashboard` | Aggregate dashboard report | None | `{data:{...}}` | Authenticated |
 | POST | `/api/pipeline/run` | Run pipeline or upload CSV | multipart `file` | `{data:{run_id,status,summary}}` | Admin |
-| GET | `/api/pipeline/runs`, `/api/pipeline/runs/latest` | Pipeline history/latest result | None | `{data:{stages,rejected}}` | Authenticated |
+| GET | `/api/pipeline/runs` | Latest 20 pipeline runs with stage summaries | None | `{data:[{id,status,stages,...}]}` | Public (read-only) |
+| GET | `/api/pipeline/runs/latest` | Latest run with rejected-row details | None | `{data:{stages,rejected}}` | Authenticated |
 | GET | `/api/pipeline/records?run_id=<id>` | List up to 100 stored processed rows; optionally filter by run | None | `{data:[{record_id, survival_rate, status, ...}]}` | Authenticated |
 | GET | `/api/sites/<id>/weather` | Historical weather | Query `start,end` | `{data:{total_rain_mm,...}}` | Authenticated |
 | GET | `/api/species/lookup?name=Narra` | Species scientific-name lookup | Query `name` | `{data:{name,match}}` | Authenticated |
@@ -170,10 +176,11 @@ AI tools assisted with implementation and test drafting. All project behavior wa
 |---|---|---|
 | HEART CABREZA LAROYA | `23ln5400ms-cmd` | Frontend, UI/UX, responsive design, frontend testing, documentation |
 | ESTIFANIE FERNANDO | `httpaniii` | Frontend participation, UI/UX contribution, and project contributor record |
+| IAN GEOFREY SANGALANG | `Geo-1818` | Led most backend development, including API, database, pipeline, integrations, and deployment |
 
 ### Estifanie Fernando's contributions
 
 - Participated in the frontend user interface and overall visual direction.
 - Contributed to the glassmorphism UI implementation across dashboard panels, cards, forms, navigation, dialogs, and responsive layouts.
 - Participated in documenting and presenting team contributors within the application and README.
-- GitHub username is pending confirmation.
+- GitHub username: `httpaniii`.

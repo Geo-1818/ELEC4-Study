@@ -120,6 +120,11 @@ class PipelineTestCase(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertIn("MON-001", [item["record_id"] for item in response.get_json()["data"]])
+        public_history = client.get("/api/pipeline/runs")
+        self.assertEqual(public_history.status_code, 200)
+        self.assertEqual(public_history.get_json()["data"][0]["id"], run.id)
+        self.assertNotIn("source", public_history.get_json()["data"][0])
+        self.assertEqual(client.post("/api/pipeline/run").status_code, 401)
         invalid = client.get(
             "/api/pipeline/records?run_id=bad",
             headers={"Authorization": f"Bearer {token}"},

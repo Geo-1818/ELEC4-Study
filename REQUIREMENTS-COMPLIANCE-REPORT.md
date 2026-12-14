@@ -7,12 +7,12 @@
 | Database seeding | COMPLETE |
 | Processing pipeline | COMPLETE locally; processed rows now persist in SQLite |
 | API audit | COMPLETE |
-| unittest suite | COMPLETE locally; stage boundary coverage expanded |
+| Test suites | COMPLETE locally; 31 unittest tests and 32 pytest tests pass |
 | External API handling | COMPLETE |
 | AI slop comparison | COMPLETE |
 | Architecture page | PARTIAL: local architecture documented; deployment status is not healthy |
 | Deployment configuration | PARTIAL |
-| README | PARTIAL: test log present; required test-output screenshot still needs capture |
+| README and test evidence | PARTIAL: test log updated; required test-output screenshot still needs capture |
 | Git branches and README contributors | PARTIAL; contributor list was edited in the worktree and needs team confirmation |
 
 ## Seed Data
@@ -47,18 +47,23 @@ Verified locally:
 
 ## Tests
 
-Actual command:
+Latest local validation (2026-12-15):
 
 ```text
+python -m pytest
+32 passed in 10.14s
+
 python -m unittest discover -s tests -v
+Ran 31 tests in 9.112s
+OK
 ```
 
-Actual result after the persistence change: 26 tests ran and all passed. The test runner emits existing `ResourceWarning`s for open static-file/database handles; they do not fail the suite.
+The unittest runner emits `ResourceWarning`s for unclosed static-file/database handles; they do not fail the suite. The slop-comparison runner also passes: naive 0 failures/errors; engineered 0 failures/errors.
 The required test-output screenshot has not been captured.
 
 Actual test log: [docs/test-results.txt](docs/test-results.txt).
 
-Comparison runner: naive implementation 1 failure, engineered implementation 0 failures.
+Latest comparison command: `python -m tests.slop_comparison.run_comparison`.
 
 ## Database
 
@@ -91,7 +96,7 @@ Comparison runner: naive implementation 1 failure, engineered implementation 0 f
 - [Procfile](Procfile) uses `gunicorn run:app`.
 - [render.yaml](render.yaml) declares Python hosting, build command, start command, and secret variables.
 - Render live URL: https://elec4-study.onrender.com
-- Deployment verification: `/api/health` returned HTTP 200. `/login` returned HTTP 503 during Playwright verification, so live HTTPS login, registration, pipeline, admin/member, and CRUD checks remain manual.
+- Last recorded deployment verification: `/api/health` returned HTTP 200. `/login` returned HTTP 503 during Playwright verification; the deployment must be checked again after redeploying.
 
 ## Git and Contributors
 
@@ -114,4 +119,4 @@ Comparison runner: naive implementation 1 failure, engineered implementation 0 f
 4. Create or open feature branches and pull requests using GitHub credentials.
 5. Perform final live login, registration, CRUD, pipeline, reports, weather, GBIF, and mobile smoke testing.
 6. Replace or augment local screenshots with deployed-production screenshots if the instructor requires them to show the live host.
-7. Capture and add a screenshot of the passing `python -m unittest discover -s tests -v` output.
+7. Capture and add a screenshot of passing test output (pytest or unittest).
