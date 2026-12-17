@@ -1,4 +1,4 @@
-from flask import Blueprint
+from flask import Blueprint, request
 from flask_jwt_extended import get_jwt, jwt_required
 from sqlalchemy import func
 
@@ -16,15 +16,32 @@ def admin_required():
     return None
 
 
+def municipality_filter(query, municipality):
+    if municipality:
+        return query.filter(func.lower(PlantingSite.municipality) == municipality.lower())
+    return query
+
+
 @reports_bp.get("/dashboard")
 @jwt_required()
 def dashboard():
-    planted = db.session.query(func.coalesce(func.sum(SeedlingRecord.quantity_planted), 0)).scalar()
+    municipality = request.args.get("municipality", "").strip()
+    seedling_query = (
+        db.session.query(SeedlingRecord)
+        .join(PlantingActivity)
+        .join(PlantingSite)
+    )
+    seedling_query = municipality_filter(seedling_query, municipality)
+    seedling_records = seedling_query.all()
+    seedling_ids = [record.id for record in seedling_records]
+    planted = sum(record.quantity_planted for record in seedling_records)
+
     latest_subquery = (
         db.session.query(
             MonitoringRecord.seedling_record_id,
             func.max(MonitoringRecord.monitoring_date).label("latest_date"),
         )
+        .filter(MonitoringRecord.seedling_record_id.in_(seedling_ids))
         .group_by(MonitoringRecord.seedling_record_id)
         .subquery()
     )
@@ -35,6 +52,7 @@ def dashboard():
             (MonitoringRecord.seedling_record_id == latest_subquery.c.seedling_record_id)
             & (MonitoringRecord.monitoring_date == latest_subquery.c.latest_date),
         )
+        .filter(MonitoringRecord.seedling_record_id.in_(seedling_ids))
         .all()
     )
 
@@ -42,10 +60,14 @@ def dashboard():
     dead = sum(record.dead_count for record in latest)
     missing = sum(record.missing_count for record in latest)
 
+    site_query = municipality_filter(PlantingSite.query, municipality)
+    activity_query = db.session.query(PlantingActivity).join(PlantingSite)
+    activity_query = municipality_filter(activity_query, municipality)
+
     return success({
-        "total_sites": PlantingSite.query.count(),
-        "total_activities": PlantingActivity.query.count(),
-        "total_species": TreeSpecies.query.count(),
+        "total_sites": site_query.count(),
+        "total_activities": activity_query.count(),
+        "total_species": len({record.species_id for record in seedling_records}),
         "seedlings_planted": planted,
         "alive": alive,
         "dead": dead,
@@ -60,8 +82,10 @@ def survival_by_site():
     denied = admin_required()
     if denied:
         return denied
+    municipality = request.args.get("municipality", "").strip()
+    site_query = municipality_filter(PlantingSite.query, municipality)
     rows = []
-    for site in PlantingSite.query.order_by(PlantingSite.name).all():
+    for site in site_query.order_by(PlantingSite.name).all():
         records = (
             SeedlingRecord.query
             .join(PlantingActivity)

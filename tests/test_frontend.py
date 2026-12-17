@@ -70,8 +70,8 @@ class FrontendTestCase(unittest.TestCase):
             with self.subTest(page=page):
                 self.assertIn(f'data-page="{page}" class="admin-only" hidden'.encode(), app_html)
         self.assertIn(b'user?.role !== "admin"', app_js)
-        self.assertIn(b'const adminPages = ["users", "contributors", "monitoring", "analytics"]', app_js)
-        self.assertIn(b'user?.role === "admin" ? api("/api/reports/survival-by-site") : Promise.resolve([])', app_js)
+        self.assertIn(b'const adminPages = ["users", "contributors", "monitoring", "monitoring/import", "analytics"]', app_js)
+        self.assertIn(b'user?.role === "admin" ? api(`/api/reports/survival-by-site${filterQuery}`) : Promise.resolve([])', app_js)
         self.assertIn(b'user?.role === "admin" ? `<section class="panel">', app_js)
 
     def test_project_tools_are_on_dashboard_instead_of_sidebar(self):
@@ -113,6 +113,46 @@ class FrontendTestCase(unittest.TestCase):
         css = self.client.get("/static/css/app.css").data
         self.assertIn(b"Glassmorphism visual system", css)
         self.assertIn(b"backdrop-filter", css)
+
+    def test_monitoring_pagination_and_polished_table_are_available(self):
+        app_js = self.client.get("/static/js/app.js").data
+        css = self.client.get("/static/css/app.css").data
+        self.assertIn(b"/api/monitoring?page=${page}&per_page=10", app_js)
+        self.assertIn(b'data-monitoring-page="${item}"', app_js)
+        self.assertIn(b"paginationControls(pagination)", app_js)
+        self.assertIn(b".pagination-bar", css)
+        self.assertIn(b".monitoring-page-header", css)
+        self.assertIn(b".count-alive", css)
+
+    def test_dashboard_city_filter_and_responsive_styles_are_available(self):
+        app_js = self.client.get("/static/js/app.js").data
+        css = self.client.get("/static/css/app.css").data
+        self.assertIn(b'id="dashboard-city-filter"', app_js)
+        self.assertIn(b'/api/reports/dashboard${filterQuery}', app_js)
+        self.assertIn(b"renderDashboard(event.target.value)", app_js)
+        self.assertIn(b".dashboard-filter", css)
+        self.assertIn(b"@media (max-width:380px)", css)
+
+    def test_monitoring_csv_import_ui_is_available(self):
+        app_js = self.client.get("/static/js/app.js").data
+        css = self.client.get("/static/css/app.css").data
+        csv_template = self.client.get(
+            "/static/csv/survival-monitoring-template.csv"
+        )
+        self.assertIn(b'"/api/monitoring/import"', app_js)
+        self.assertIn(b"Import a File", app_js)
+        self.assertIn(b'href="/monitoring/import"', app_js)
+        self.assertIn(b"Import Survival Monitoring", app_js)
+        self.assertIn(b"Download sample CSV", app_js)
+        self.assertIn(b"seedling_record_id,monitoring_date", app_js)
+        self.assertIn(b".csv-import-panel", css)
+        self.assertEqual(csv_template.status_code, 200)
+        self.assertIn(b"seedling_record_id,monitoring_date", csv_template.data)
+
+    def test_monitoring_import_route_renders(self):
+        response = self.client.get("/monitoring/import")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'<h1 id="page-title">Import Monitoring CSV</h1>', response.data)
 
 
 if __name__ == "__main__":

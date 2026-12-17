@@ -1,0 +1,3 @@
+seedling_record_id,monitoring_date,alive_count,dead_count,missing_count,notes
+1,2026-12-17,80,15,5,Example monitoring observation
+2,2026-12-17,90,7,3,Optional notes

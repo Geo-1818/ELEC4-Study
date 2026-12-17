@@ -1,3 +1,4 @@
+import io
 import unittest
 from datetime import date
 
@@ -108,6 +109,90 @@ class APITestCase(unittest.TestCase):
         })
         self.assertEqual(valid.status_code, 201)
         self.assertEqual(valid.get_json()["data"]["survival_rate"], 80.0)
+
+        second = self.client.post("/api/monitoring", headers=self.headers, json={
+            "seedling_record_id": seedling.id, "monitoring_date": "2026-09-16",
+            "alive_count": 42, "dead_count": 6, "missing_count": 2,
+        })
+        self.assertEqual(second.status_code, 201)
+        paginated = self.client.get("/api/monitoring?page=1&per_page=1", headers=self.headers)
+        payload = paginated.get_json()
+        self.assertEqual(len(payload["data"]), 1)
+        self.assertEqual(payload["pagination"], {
+            "page": 1,
+            "per_page": 1,
+            "total": 2,
+            "total_pages": 2,
+        })
+
+    def test_dashboard_municipality_filter(self):
+        alaminos = PlantingSite(name="Alaminos Site", municipality="Alaminos")
+        lingayen = PlantingSite(name="Lingayen Site", municipality="Lingayen")
+        db.session.add_all([alaminos, lingayen])
+        db.session.flush()
+        activity_a = PlantingActivity(
+            name="Alaminos Activity", site_id=alaminos.id,
+            planting_date=date(2026, 7, 15), created_by_id=self.admin.id,
+        )
+        activity_l = PlantingActivity(
+            name="Lingayen Activity", site_id=lingayen.id,
+            planting_date=date(2026, 7, 15), created_by_id=self.admin.id,
+        )
+        species = TreeSpecies(name="Narra")
+        db.session.add_all([activity_a, activity_l, species])
+        db.session.flush()
+        db.session.add_all([
+            SeedlingRecord(activity_id=activity_a.id, species_id=species.id, quantity_planted=40),
+            SeedlingRecord(activity_id=activity_l.id, species_id=species.id, quantity_planted=60),
+        ])
+        db.session.commit()
+
+        response = self.client.get(
+            "/api/reports/dashboard?municipality=Alaminos",
+            headers=self.headers,
+        )
+        self.assertEqual(response.status_code, 200)
+        dashboard = response.get_json()["data"]
+        self.assertEqual(dashboard["total_sites"], 1)
+        self.assertEqual(dashboard["total_activities"], 1)
+        self.assertEqual(dashboard["seedlings_planted"], 40)
+
+    def test_monitoring_csv_import(self):
+        site = PlantingSite(name="Import Site", municipality="Alaminos")
+        db.session.add(site)
+        db.session.flush()
+        activity = PlantingActivity(
+            name="Import Activity", site_id=site.id,
+            planting_date=date(2026, 7, 15), created_by_id=self.admin.id,
+        )
+        species = TreeSpecies(name="Narra")
+        db.session.add_all([activity, species])
+        db.session.flush()
+        seedling = SeedlingRecord(
+            activity_id=activity.id,
+            species_id=species.id,
+            quantity_planted=100,
+        )
+        db.session.add(seedling)
+        db.session.commit()
+
+        csv_data = (
+            "seedling_record_id,monitoring_date,alive_count,dead_count,"
+            "missing_count,notes\n"
+            f"{seedling.id},2026-12-17,80,15,5,Valid row\n"
+            f"{seedling.id},2026-12-18,90,20,0,Invalid total\n"
+        )
+        response = self.client.post(
+            "/api/monitoring/import",
+            headers=self.headers,
+            data={"file": (io.BytesIO(csv_data.encode("utf-8")), "monitoring.csv")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()["data"]
+        self.assertEqual(payload["imported"], 1)
+        self.assertEqual(len(payload["rejected"]), 1)
+        self.assertEqual(MonitoringRecord.query.count(), 1)
 
     def test_crud_404_403_and_conflict(self):
         self.assertEqual(self.client.get("/api/sites/9999", headers=self.headers).status_code, 404)

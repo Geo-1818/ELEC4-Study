@@ -22,6 +22,7 @@
   const titles = {
     dashboard:"Dashboard", sites:"Planting Sites", activities:"Planting Activities",
     species:"Tree Species", seedlings:"Seedling Records", monitoring:"Survival Monitoring",
+    "monitoring/import":"Import Monitoring CSV",
     analytics:"Analytics & Reports", map:"Interactive Site Map", users:"User Management",
     pipeline:"Processing Pipeline", architecture:"System Architecture", compare:"Slop vs Engineered",
     contributors:"Project Contributors"
@@ -47,10 +48,10 @@
     return Number.isNaN(date.getTime()) ? escapeHtml(value) : date.toLocaleDateString(undefined, {year:"numeric",month:"short",day:"numeric"});
   }
 
-  async function api(path, options = {}) {
+  async function apiResponse(path, options = {}) {
     const config = Object.assign({headers:{}}, options);
     if (token) config.headers.Authorization = `Bearer ${token}`;
-    if (config.body && typeof config.body !== "string") {
+    if (config.body && typeof config.body !== "string" && !(config.body instanceof FormData)) {
       config.headers["Content-Type"] = "application/json";
       config.body = JSON.stringify(config.body);
     }
@@ -69,6 +70,11 @@
       throw new Error("Your session has expired.");
     }
     if (!response.ok) throw new Error(payload.error?.message || `Request failed (${response.status}).`);
+    return payload;
+  }
+
+  async function api(path, options = {}) {
+    const payload = await apiResponse(path, options);
     return payload.data;
   }
 
@@ -86,8 +92,8 @@
   function emptyRow(columns, message) {
     return `<tr><td class="empty-state" colspan="${columns}">${escapeHtml(message)}</td></tr>`;
   }
-  function tablePanel(headers, rows) {
-    return `<div class="table-panel"><div class="table-wrap"><table><thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+  function tablePanel(headers, rows, footer = "") {
+    return `<div class="table-panel"><div class="table-wrap"><table><thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>${footer}</div>`;
   }
 
   async function loadPhilippineLocations() {
@@ -171,7 +177,7 @@
 
   async function render() {
     let page = window.location.pathname.replace(/^\//, "") || "dashboard";
-    const adminPages = ["users", "contributors", "monitoring", "analytics"];
+    const adminPages = ["users", "contributors", "monitoring", "monitoring/import", "analytics"];
     if (adminPages.includes(page) && user?.role !== "admin") {
       history.replaceState({}, "", "/dashboard");
       page = "dashboard";
@@ -189,6 +195,7 @@
       else if (page === "species") await renderSpecies();
       else if (page === "seedlings") await renderSeedlings();
       else if (page === "monitoring") await renderMonitoring();
+      else if (page === "monitoring/import") await renderMonitoringImport();
       else if (page === "analytics") await renderAnalytics();
       else if (page === "map") await renderMap();
       else if (page === "users") await renderUsers();
@@ -201,10 +208,12 @@
     }
   }
 
-  async function renderDashboard() {
-    const [dashboard, siteRows] = await Promise.all([
-      api("/api/reports/dashboard"),
-      user?.role === "admin" ? api("/api/reports/survival-by-site") : Promise.resolve([])
+  async function renderDashboard(municipality = "") {
+    const filterQuery = municipality ? `?municipality=${encodeURIComponent(municipality)}` : "";
+    const [dashboard, siteRows, sites] = await Promise.all([
+      api(`/api/reports/dashboard${filterQuery}`),
+      user?.role === "admin" ? api(`/api/reports/survival-by-site${filterQuery}`) : Promise.resolve([]),
+      api("/api/sites")
     ]);
     const planted = Number(dashboard.seedlings_planted || 0);
     const alive = Number(dashboard.alive || 0);
@@ -214,6 +223,21 @@
     const chartMax = Math.max(...siteRows.map((row) => Number(row.survival_rate || 0)), 100);
 
     content.innerHTML = `
+      <section class="dashboard-filter panel">
+        <div>
+          <span class="eyebrow">Dashboard scope</span>
+          <h2>${municipality ? `Trees in ${escapeHtml(municipality)}` : "All planting locations"}</h2>
+          <p>${municipality ? "Showing data for the selected city or municipality." : "Choose a city or municipality to focus the dashboard."}</p>
+        </div>
+        <label for="dashboard-city-filter">City / Municipality</label>
+        <select id="dashboard-city-filter">
+          <option value="">All cities and municipalities</option>
+          ${[...new Set(sites.map((site) => site.municipality).filter(Boolean))]
+            .sort((a,b) => a.localeCompare(b))
+            .map((city) => `<option value="${escapeHtml(city)}"${city === municipality ? " selected" : ""}>${escapeHtml(city)}</option>`)
+            .join("")}
+        </select>
+      </section>
       <div class="stats-grid">
         ${statCard("Planting Sites", dashboard.total_sites, "Registered locations", "⌖")}
         ${statCard("Planting Activities", dashboard.total_activities, "Planting events", "◷")}
@@ -254,6 +278,9 @@
           <a class="button button-secondary" href="/compare">Slop vs Engineered</a>
         </div>
       </section>`;
+    document.getElementById("dashboard-city-filter").addEventListener("change", (event) => {
+      renderDashboard(event.target.value);
+    });
   }
   function statCard(label, value, note, icon) {
     return `<article class="stat-card"><div class="stat-card-top"><div><span class="stat-card-label">${escapeHtml(label)}</span><strong class="stat-card-value">${typeof value === "number" ? number(value) : escapeHtml(value)}</strong></div><div class="stat-card-icon stat-icon">${escapeHtml(icon)}</div></div><span class="stat-card-note">${escapeHtml(note)}</span></article>`;
@@ -468,22 +495,107 @@
     bindCrud(rows,"seedling");
   }
 
-  async function renderMonitoring() {
-    const [rows,seedlings,species] = await Promise.all([api("/api/monitoring"),api("/api/seedlings"),api("/api/species")]);
+  function paginationControls(pagination) {
+    const {page, per_page: perPage, total, total_pages: totalPages} = pagination;
+    if (totalPages <= 1) return "";
+    const start = total ? (page - 1) * perPage + 1 : 0;
+    const end = Math.min(page * perPage, total);
+    const pages = [];
+    for (let number = 1; number <= totalPages; number += 1) {
+      if (number === 1 || number === totalPages || Math.abs(number - page) <= 1) pages.push(number);
+      else if (pages[pages.length - 1] !== "…") pages.push("…");
+    }
+    return `<div class="pagination-bar">
+      <p>Showing <strong>${start}-${end}</strong> of <strong>${number(total)}</strong> records</p>
+      <nav class="pagination" aria-label="Monitoring history pages">
+        <button type="button" data-monitoring-page="${page - 1}" ${page === 1 ? "disabled" : ""} aria-label="Previous page">‹</button>
+        ${pages.map((item) => item === "…" ? `<span aria-hidden="true">…</span>` : `<button type="button" data-monitoring-page="${item}" ${item === page ? 'class="active" aria-current="page"' : ""}>${item}</button>`).join("")}
+        <button type="button" data-monitoring-page="${page + 1}" ${page === totalPages ? "disabled" : ""} aria-label="Next page">›</button>
+      </nav>
+    </div>`;
+  }
+
+  async function renderMonitoring(page = 1) {
+    const [response,seedlings,species] = await Promise.all([
+      apiResponse(`/api/monitoring?page=${page}&per_page=10`),
+      api("/api/seedlings"),
+      api("/api/species")
+    ]);
+    const rows = response.data;
+    const pagination = response.pagination;
     content.innerHTML = `
       <div class="monitor-summary">
-        <section class="panel"><span>Monitoring records</span><strong>${number(rows.length)}</strong></section>
-        <section class="panel"><span>Seedling records</span><strong>${number(seedlings.length)}</strong></section>
-        <section class="panel"><span>Species monitored</span><strong>${number(new Set(seedlings.map((row) => row.species_id)).size)}</strong></section>
+        <section class="panel"><span class="summary-icon">◉</span><div><span>Monitoring records</span><strong>${number(pagination.total)}</strong></div></section>
+        <section class="panel"><span class="summary-icon">❖</span><div><span>Seedling records</span><strong>${number(seedlings.length)}</strong></div></section>
+        <section class="panel"><span class="summary-icon">♧</span><div><span>Species monitored</span><strong>${number(new Set(seedlings.map((row) => row.species_id)).size)}</strong></div></section>
       </div>
-      <div class="page-header"><div><h2>Monitoring History</h2><p>Latest field counts and historical observations.</p></div><button class="button button-primary" id="add-monitoring" type="button">+ Add monitoring</button></div>
+      <div class="page-header monitoring-page-header"><div><span class="eyebrow">Field operations</span><h2>Monitoring History</h2><p>Review survival counts and keep historical observations up to date.</p></div><div class="page-header-actions"><a class="button button-secondary" href="/monitoring/import">Import a File</a><button class="button button-primary" id="add-monitoring" type="button">+ Add monitoring</button></div></div>
       ${tablePanel(["Date","Seedling record","Alive","Dead","Missing","Survival","Actions"], rows.length ? rows.map((row) => {
         const seedling = seedlings.find((item) => item.id === row.seedling_record_id);
         const speciesName = seedling?.species_name || species.find((item) => item.id === seedling?.species_id)?.name || "Seedling record";
-        return `<tr><td>${escapeHtml(formatDate(row.monitoring_date))}</td><td><strong>#${row.seedling_record_id}</strong><br><span style="color:var(--muted);font-size:.75rem">${escapeHtml(speciesName)}</span></td><td>${number(row.alive_count)}</td><td>${number(row.dead_count)}</td><td>${number(row.missing_count)}</td><td><span class="badge">${rate(row.survival_rate)}</span></td><td><div class="table-actions"><button type="button" data-edit="${row.id}">Edit</button><button type="button" class="delete" data-delete="${row.id}">Delete</button></div></td></tr>`;
-      }).join("") : emptyRow(7,"No monitoring records have been created."))}
-      </div>`;
+        return `<tr><td><strong>${escapeHtml(formatDate(row.monitoring_date))}</strong></td><td><strong>#${row.seedling_record_id}</strong><br><span class="table-subtext">${escapeHtml(speciesName)}</span></td><td><span class="count count-alive">${number(row.alive_count)}</span></td><td><span class="count count-dead">${number(row.dead_count)}</span></td><td><span class="count count-missing">${number(row.missing_count)}</span></td><td><span class="badge">${rate(row.survival_rate)}</span></td><td><div class="table-actions"><button type="button" data-edit="${row.id}">Edit</button><button type="button" class="delete" data-delete="${row.id}">Delete</button></div></td></tr>`;
+      }).join("") : emptyRow(7,"No monitoring records have been created."), paginationControls(pagination))}
+      `;
     bindCrud(rows,"monitoring");
+    content.querySelectorAll("[data-monitoring-page]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const nextPage = Number(button.dataset.monitoringPage);
+        if (nextPage >= 1 && nextPage <= pagination.total_pages && !button.disabled) renderMonitoring(nextPage);
+      });
+    });
+  }
+
+  async function renderMonitoringImport() {
+    content.innerHTML = `
+      <div class="page-header monitoring-page-header"><div><span class="eyebrow">Bulk import</span><h2>Import Survival Monitoring</h2><p>Upload a CSV file containing one monitoring observation per row.</p></div><a class="button button-secondary" href="/monitoring">← Back to monitoring</a></div>
+      <section class="panel csv-import-panel">
+        <div class="csv-import-copy">
+          <span class="eyebrow">CSV format</span>
+          <h3>Follow this format before uploading</h3>
+          <p>Use the exact column headers below. The file must be UTF-8 encoded and contain one monitoring observation per row.</p>
+          <code>seedling_record_id,monitoring_date,alive_count,dead_count,missing_count,notes</code>
+          <ul>
+            <li><strong>seedling_record_id:</strong> an existing record ID from the Seedlings page.</li>
+            <li><strong>monitoring_date:</strong> a valid date in <code>YYYY-MM-DD</code> format.</li>
+            <li><strong>alive_count, dead_count, missing_count:</strong> whole numbers that cannot be negative.</li>
+            <li><strong>notes:</strong> optional text.</li>
+          </ul>
+          <p>The sum of alive, dead, and missing counts cannot exceed the seedling record's planted quantity.</p>
+        </div>
+        <form id="monitoring-import-form" class="csv-import-form">
+          <label for="monitoring-csv-file">Choose a CSV file</label>
+          <input id="monitoring-csv-file" name="file" type="file" accept=".csv,text/csv" required>
+          <div class="csv-import-actions">
+            <button class="button button-primary" type="submit">Import CSV</button>
+            <a class="button button-secondary" href="/static/csv/survival-monitoring-template.csv" download="survival-monitoring-template.csv">Download sample CSV</a>
+          </div>
+          <div id="monitoring-import-result" class="csv-import-result" aria-live="polite"></div>
+        </form>
+      </section>`;
+
+    const importForm = document.getElementById("monitoring-import-form");
+    importForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submit = importForm.querySelector('[type="submit"]');
+      const result = document.getElementById("monitoring-import-result");
+      submit.disabled = true;
+      submit.textContent = "Importing…";
+      result.innerHTML = "";
+      try {
+        const payload = await apiResponse("/api/monitoring/import", {
+          method:"POST",
+          body:new FormData(importForm)
+        });
+        const rejected = payload.data.rejected || [];
+        const summary = `<p class="import-success">${number(payload.data.imported)} record${payload.data.imported === 1 ? "" : "s"} imported${rejected.length ? `; ${rejected.length} rejected` : ""}.</p>${rejected.length ? `<details><summary>View rejected rows</summary><ul>${rejected.map((item) => `<li>Row ${item.row}: ${escapeHtml(item.reason)}</li>`).join("")}</ul></details>` : ""}`;
+        result.innerHTML = summary;
+      } catch (error) {
+        result.innerHTML = `<p class="import-error">${escapeHtml(error.message)}</p>`;
+      } finally {
+        submit.disabled = false;
+        submit.textContent = "Import CSV";
+      }
+    });
   }
 
   async function renderAnalytics() {

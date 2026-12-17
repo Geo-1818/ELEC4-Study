@@ -1,3 +1,6 @@
+import csv
+import io
+
 from flask import Blueprint, request
 from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 
@@ -30,6 +33,22 @@ def paginated(query):
     except ValueError:
         raise ValueError("page and per_page must be integers")
     return query.limit(per_page).offset((page - 1) * per_page).all()
+
+
+def paginated_with_metadata(query):
+    try:
+        page = max(int(request.args.get("page", "1")), 1)
+        per_page = min(max(int(request.args.get("per_page", "50")), 1), 100)
+    except ValueError:
+        raise ValueError("page and per_page must be integers")
+    total = query.count()
+    rows = query.limit(per_page).offset((page - 1) * per_page).all()
+    return rows, {
+        "page": page,
+        "per_page": per_page,
+        "total": total,
+        "total_pages": (total + per_page - 1) // per_page,
+    }
 
 
 def monitoring_admin_only():
@@ -344,10 +363,108 @@ def list_monitoring():
     if denied:
         return denied
     try:
-        records = paginated(MonitoringRecord.query.order_by(MonitoringRecord.monitoring_date.desc()))
+        records, pagination = paginated_with_metadata(
+            MonitoringRecord.query.order_by(
+                MonitoringRecord.monitoring_date.desc(),
+                MonitoringRecord.id.desc(),
+            )
+        )
     except ValueError as exc:
         return error(str(exc), 400)
-    return success([record.to_dict() for record in records])
+    return success([record.to_dict() for record in records], pagination=pagination)
+
+
+@crud_bp.post("/monitoring/import")
+@jwt_required()
+def import_monitoring():
+    denied = monitoring_admin_only()
+    if denied:
+        return denied
+
+    uploaded = request.files.get("file")
+    if not uploaded:
+        return error("A CSV file is required", 400)
+    if not uploaded.filename.lower().endswith(".csv"):
+        return error("Only CSV files are accepted", 400)
+
+    try:
+        content = uploaded.stream.read().decode("utf-8-sig")
+        reader = csv.DictReader(io.StringIO(content))
+        rows = list(reader)
+    except UnicodeDecodeError:
+        return error("The CSV file must use UTF-8 encoding", 400)
+    except csv.Error as exc:
+        return error(f"Could not read the CSV file: {exc}", 400)
+
+    required_headers = {
+        "seedling_record_id",
+        "monitoring_date",
+        "alive_count",
+        "dead_count",
+        "missing_count",
+    }
+    headers = set(reader.fieldnames or [])
+    missing_headers = sorted(required_headers - headers)
+    if missing_headers:
+        return error(
+            f"Missing required CSV columns: {', '.join(missing_headers)}",
+            400,
+        )
+
+    seedling_ids = {
+        row.id for row in db.session.query(SeedlingRecord.id).filter(
+            SeedlingRecord.id.in_([
+                int(row["seedling_record_id"])
+                for row in rows
+                if str(row.get("seedling_record_id", "")).strip().isdigit()
+            ])
+        ).all()
+    }
+    imported = []
+    rejected = []
+    for row_number, row in enumerate(rows, start=2):
+        try:
+            seedling_record_id = int(str(row.get("seedling_record_id", "")).strip())
+            if seedling_record_id < 1:
+                raise ValueError("seedling_record_id must be a positive integer")
+            if seedling_record_id not in seedling_ids:
+                raise ValueError("seedling_record_id does not exist")
+
+            monitoring_date = parse_date(
+                str(row.get("monitoring_date", "")).strip(),
+                "monitoring_date",
+            )
+            alive = int(str(row.get("alive_count", "")).strip())
+            dead = int(str(row.get("dead_count", "")).strip())
+            missing = int(str(row.get("missing_count", "")).strip())
+            if alive < 0 or dead < 0 or missing < 0:
+                raise ValueError("counts must be non-negative integers")
+
+            seedling_record = db.session.get(SeedlingRecord, seedling_record_id)
+            validate_monitoring_counts(
+                alive,
+                dead,
+                missing,
+                seedling_record.quantity_planted,
+            )
+            notes = str(row.get("notes", "")).strip() or None
+            imported.append(MonitoringRecord(
+                seedling_record_id=seedling_record_id,
+                monitoring_date=monitoring_date,
+                alive_count=alive,
+                dead_count=dead,
+                missing_count=missing,
+                notes=notes,
+            ))
+        except (ValueError, TypeError) as exc:
+            rejected.append({"row": row_number, "reason": str(exc)})
+
+    db.session.add_all(imported)
+    db.session.commit()
+    return success({
+        "imported": len(imported),
+        "rejected": rejected,
+    })
 
 
 @crud_bp.post("/monitoring")

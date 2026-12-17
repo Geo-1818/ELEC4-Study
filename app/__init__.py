@@ -36,6 +36,7 @@ def create_app(config_object=None):
     @app.get("/species")
     @app.get("/seedlings")
     @app.get("/monitoring")
+    @app.get("/monitoring/import")
     @app.get("/analytics")
     @app.get("/map")
     @app.get("/users")
@@ -52,6 +53,7 @@ def create_app(config_object=None):
             "species": "Tree Species",
             "seedlings": "Seedling Records",
             "monitoring": "Survival Monitoring",
+            "monitoring/import": "Import Monitoring CSV",
             "analytics": "Analytics & Reports",
             "map": "Interactive Site Map",
             "users": "User Management",
