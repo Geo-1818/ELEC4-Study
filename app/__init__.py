@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 from flask import Flask, render_template, request, send_from_directory
+from sqlalchemy import inspect, text
 from werkzeug.exceptions import HTTPException
 
 from app.extensions import db, jwt
@@ -19,6 +20,14 @@ def create_app(config_object=None):
 
     db.init_app(app)
     jwt.init_app(app)
+
+    with app.app_context():
+        inspector = inspect(db.engine)
+        if "tree_species" in inspector.get_table_names():
+            columns = {column["name"] for column in inspector.get_columns("tree_species")}
+            if "color" not in columns:
+                db.session.execute(text("ALTER TABLE tree_species ADD COLUMN color VARCHAR(7)"))
+                db.session.commit()
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(users_bp)

@@ -46,6 +46,14 @@ class FrontendTestCase(unittest.TestCase):
         self.assertEqual(self.client.get("/static/js/app.js").status_code, 200)
         self.assertIn(b"pipeline", self.client.get("/static/js/app.js").data)
 
+    def test_species_color_picker_and_white_architecture(self):
+        app_js = self.client.get("/static/js/app.js").data
+        architecture = self.client.get("/docs/architecture.html").data
+        self.assertIn(b'name:"color",label:"Label color",type:"color"', app_js)
+        self.assertIn(b"background:${color}", app_js)
+        self.assertIn(b"--bg:#fff;--panel:#fff", architecture)
+        self.assertNotIn(b"prefers-color-scheme:dark", architecture)
+
     def test_site_form_uses_province_filtered_philippine_localities(self):
         app_js = self.client.get("/static/js/app.js").data
         self.assertIn(b'fetchRows("v2/provinces")', app_js)

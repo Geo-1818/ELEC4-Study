@@ -406,7 +406,8 @@
       fields = [
         {name:"name",label:"Common name",required:true,value:existing?.name,full:true},
         {name:"scientific_name",label:"Scientific name",value:existing?.scientific_name,full:true},
-        {name:"description",label:"Description",type:"textarea",value:existing?.description,full:true}
+        {name:"description",label:"Description",type:"textarea",value:existing?.description,full:true},
+        {name:"color",label:"Label color",type:"color",value:existing?.color || "#277153",full:true}
       ];
       path = existing ? `/api/species/${existing.id}` : "/api/species"; method = existing ? "PUT" : "POST";
     } else if (kind === "seedling") {
@@ -630,7 +631,8 @@
   }
   function reportRow(name,row) {
     const value = Number(row.survival_rate || 0);
-    return `<div class="report-row"><div><strong>${escapeHtml(name)}</strong><div class="progress"><span style="width:${Math.max(0,Math.min(100,value))}%"></span></div></div><span>${number(row.seedlings_planted)} planted</span><span>${number(row.alive)} alive</span><strong>${rate(value)}</strong></div>`;
+    const color = /^#[0-9a-f]{6}$/i.test(row.color) ? row.color : "#277153";
+    return `<div class="report-row"><div><strong style="color:${color}">${escapeHtml(name)}</strong><div class="progress"><span style="width:${Math.max(0,Math.min(100,value))}%;background:${color}"></span></div></div><span>${number(row.seedlings_planted)} planted</span><span>${number(row.alive)} alive</span><strong>${rate(value)}</strong></div>`;
   }
 
   async function renderMap() {

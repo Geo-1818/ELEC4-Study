@@ -136,6 +136,7 @@ def survival_by_species():
         rows.append({
             "species_id": species.id,
             "species_name": species.name,
+            "color": species.to_dict()["color"],
             "seedlings_planted": planted,
             "alive": alive,
             "survival_rate": calculate_survival_rate(alive, planted),

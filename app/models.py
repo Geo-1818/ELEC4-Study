@@ -75,6 +75,7 @@ class TreeSpecies(TimestampMixin, db.Model):
     name = db.Column(db.String(150), nullable=False)
     scientific_name = db.Column(db.String(150))
     description = db.Column(db.Text)
+    color = db.Column(db.String(7))
 
     planting_records = db.relationship("SeedlingRecord", back_populates="species", cascade="all, delete")
 
@@ -84,7 +85,18 @@ class TreeSpecies(TimestampMixin, db.Model):
             "name": self.name,
             "scientific_name": self.scientific_name,
             "description": self.description,
+            "color": self.color or species_color(self.id),
         }
+
+
+def species_color(species_id):
+    palette = (
+        "#277153", "#2f75b5", "#d97706", "#7c3aed", "#be185d",
+        "#0f766e", "#9333ea", "#c2410c", "#2563eb", "#059669",
+        "#dc2626", "#0891b2", "#65a30d", "#4f46e5", "#db2777",
+        "#0369a1", "#15803d", "#b45309", "#6d28d9", "#a21caf",
+    )
+    return palette[((species_id or 1) - 1) % len(palette)]
 
 
 class PlantingActivity(TimestampMixin, db.Model):

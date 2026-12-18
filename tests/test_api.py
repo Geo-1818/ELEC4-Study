@@ -86,6 +86,25 @@ class APITestCase(unittest.TestCase):
         self.assertEqual(updated.get_json()["data"]["latitude"], updated_latitude)
         self.assertEqual(updated.get_json()["data"]["longitude"], updated_longitude)
 
+    def test_species_color_is_persisted_and_reported(self):
+        created = self.client.post("/api/species", headers=self.headers, json={
+            "name": "Red Lauan",
+            "color": "#123abc",
+        })
+        self.assertEqual(created.status_code, 201)
+        species_id = created.get_json()["data"]["id"]
+        self.assertEqual(created.get_json()["data"]["color"], "#123abc")
+
+        invalid = self.client.put(f"/api/species/{species_id}", headers=self.headers, json={
+            "color": "not-a-color",
+        })
+        self.assertEqual(invalid.status_code, 422)
+
+        report = self.client.get("/api/reports/survival-by-species", headers=self.headers)
+        self.assertEqual(report.status_code, 200)
+        row = next(item for item in report.get_json()["data"] if item["species_id"] == species_id)
+        self.assertEqual(row["color"], "#123abc")
+
     def test_monitoring_validation_and_creation(self):
         site = PlantingSite(name="Test Site", municipality="Lingayen")
         db.session.add(site)

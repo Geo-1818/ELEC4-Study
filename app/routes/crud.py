@@ -26,6 +26,17 @@ from app.utils.validation import (
 crud_bp = Blueprint("crud", __name__, url_prefix="/api")
 
 
+def optional_color(data):
+    value = optional_string(data, "color", 7)
+    if value is not None and (
+        len(value) != 7
+        or value[0] != "#"
+        or any(character not in "0123456789abcdefABCDEF" for character in value[1:])
+    ):
+        raise ValueError("color must be a valid hex color")
+    return value
+
+
 def paginated(query):
     try:
         page = max(int(request.args.get("page", "1")), 1)
@@ -230,9 +241,10 @@ def create_species():
         name = required_string(data, "name", 150)
         scientific_name = optional_string(data, "scientific_name", 150)
         description = optional_string(data, "description")
+        color = optional_color(data)
     except ValueError as exc:
         return error(str(exc), 422)
-    species = TreeSpecies(name=name, scientific_name=scientific_name, description=description)
+    species = TreeSpecies(name=name, scientific_name=scientific_name, description=description, color=color)
     db.session.add(species)
     db.session.commit()
     return success(species.to_dict(), 201, "Tree species created")
@@ -261,6 +273,8 @@ def update_species(species_id):
             species.scientific_name = optional_string(data, "scientific_name", 150)
         if "description" in data:
             species.description = optional_string(data, "description")
+        if "color" in data:
+            species.color = optional_color(data)
     except ValueError as exc:
         return error(str(exc), 422)
     db.session.commit()
